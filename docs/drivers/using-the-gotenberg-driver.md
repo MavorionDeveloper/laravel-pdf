@@ -35,7 +35,7 @@ GOTENBERG_URL=http://localhost:3000
 That's it. Your existing PDF code will now use Gotenberg for generation:
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Facades\Pdf;
 
 Pdf::view('pdfs.invoice', ['invoice' => $invoice])
     ->format('a4')
@@ -62,7 +62,7 @@ The Gotenberg driver supports the following PDF options:
 Because Gotenberg renders with headless Chromium, it can wait for a JavaScript expression to become truthy before capturing the PDF. Call `waitUntilReady()` on the builder to defer capturing until your view signals it is done rendering:
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Facades\Pdf;
 
 Pdf::view('pdfs.report', ['report' => $report])
     ->waitUntilReady()

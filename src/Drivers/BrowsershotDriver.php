@@ -1,21 +1,19 @@
 <?php
 
-namespace Spatie\LaravelPdf\Drivers;
+namespace Mavorion\LaravelPdf\Drivers;
 
-use Closure;
 use Spatie\Browsershot\Browsershot;
-use Spatie\LaravelPdf\Enums\Orientation;
-use Spatie\LaravelPdf\Exceptions\CouldNotGeneratePdf;
-use Spatie\LaravelPdf\PdfOptions;
-use Wnx\SidecarBrowsershot\BrowsershotLambda;
+use Mavorion\LaravelPdf\Enums\Orientation;
+use Mavorion\LaravelPdf\Exceptions\CouldNotGeneratePdf;
+use Mavorion\LaravelPdf\PdfOptions;
 
 class BrowsershotDriver implements PdfDriver, SupportsReadiness
 {
-    protected array $config;
+    /** @var array */
+    protected $config;
 
-    protected ?Closure $customizeBrowsershot = null;
-
-    protected bool $onLambda = false;
+    /** @var bool */
+    protected $onLambda = false;
 
     public function __construct(array $config = [])
     {
@@ -26,41 +24,45 @@ class BrowsershotDriver implements PdfDriver, SupportsReadiness
         $this->config = $config;
     }
 
-    public function customizeBrowsershot(?Closure $callback): self
-    {
-        $this->customizeBrowsershot = $callback;
-
-        return $this;
-    }
-
-    public function onLambda(bool $onLambda = true): self
+    /**
+     * @return $this
+     */
+    public function onLambda($onLambda = true)
     {
         $this->onLambda = $onLambda;
 
         return $this;
     }
 
-    public function generatePdf(string $html, ?string $headerHtml, ?string $footerHtml, PdfOptions $options): string
+    /**
+     * @return string
+     */
+    public function generatePdf($html, $headerHtml, $footerHtml, PdfOptions $options)
     {
         $browsershot = $this->buildBrowsershot($html, $headerHtml, $footerHtml, $options);
 
         return $browsershot->pdf();
     }
 
-    public function savePdf(string $html, ?string $headerHtml, ?string $footerHtml, PdfOptions $options, string $path): void
+    public function savePdf($html, $headerHtml, $footerHtml, PdfOptions $options, $path)
     {
         $browsershot = $this->buildBrowsershot($html, $headerHtml, $footerHtml, $options);
 
         $browsershot->save($path);
     }
 
-    protected function buildBrowsershot(string $html, ?string $headerHtml, ?string $footerHtml, PdfOptions $options): Browsershot
+    /**
+     * @return Browsershot
+     */
+    protected function buildBrowsershot($html, $headerHtml, $footerHtml, PdfOptions $options)
     {
-        $browsershotClass = $this->onLambda
-            ? BrowsershotLambda::class
-            : Browsershot::class;
+        if ($this->onLambda) {
+            // wnx/sidecar-browsershot has no PHP 7.1-compatible release, so
+            // running Browsershot on AWS Lambda is not supported on this branch.
+            throw CouldNotGeneratePdf::onLambdaNotSupported();
+        }
 
-        $browsershot = $browsershotClass::html($html);
+        $browsershot = Browsershot::html($html);
 
         $browsershot->showBackground();
 
@@ -85,7 +87,17 @@ class BrowsershotDriver implements PdfDriver, SupportsReadiness
         }
 
         if ($options->margins) {
-            $browsershot->margins(...$options->margins);
+            $unit = isset($options->margins['unit']) ? $options->margins['unit'] : 'mm';
+            if ($unit !== 'mm') {
+                $this->guardAgainstUnsupportedOption('margins with a unit other than mm');
+            }
+
+            $browsershot->margins(
+                $options->margins['top'],
+                $options->margins['right'],
+                $options->margins['bottom'],
+                $options->margins['left']
+            );
         }
 
         if ($options->format) {
@@ -93,15 +105,20 @@ class BrowsershotDriver implements PdfDriver, SupportsReadiness
         }
 
         if ($options->paperSize) {
-            $browsershot->paperSize(...$options->paperSize);
+            $unit = isset($options->paperSize['unit']) ? $options->paperSize['unit'] : 'mm';
+            if ($unit !== 'mm') {
+                $this->guardAgainstUnsupportedOption('paperSize with a unit other than mm');
+            }
+
+            $browsershot->paperSize($options->paperSize['width'], $options->paperSize['height']);
         }
 
-        if ($options->orientation === Orientation::Landscape->value) {
+        if ($options->orientation === Orientation::Landscape) {
             $browsershot->landscape();
         }
 
         if ($options->scale !== null) {
-            $browsershot->scale($options->scale);
+            $this->guardAgainstUnsupportedOption('scale');
         }
 
         if ($options->pageRanges !== null) {
@@ -109,57 +126,56 @@ class BrowsershotDriver implements PdfDriver, SupportsReadiness
         }
 
         if ($options->tagged) {
-            $browsershot->taggedPdf();
+            $this->guardAgainstUnsupportedOption('tagged');
         }
 
         if ($options->waitForReady !== null) {
-            $browsershot->waitForFunction($options->waitForReady, null, $options->waitForReadyTimeout ?? 30000);
+            $browsershot->waitForFunction($options->waitForReady, null, $options->waitForReadyTimeout ?: 30000);
         }
 
         $this->applyConfigurationDefaults($browsershot);
 
-        if ($this->customizeBrowsershot) {
-            ($this->customizeBrowsershot)($browsershot);
-        }
-
         return $browsershot;
     }
 
-    protected function applyConfigurationDefaults(Browsershot $browsershot): void
+    protected function guardAgainstUnsupportedOption($option)
     {
-        if ($nodeBinary = ($this->config['node_binary'] ?? null)) {
+        throw CouldNotGeneratePdf::browsershotOptionNotSupported($option);
+    }
+
+    protected function applyConfigurationDefaults(Browsershot $browsershot)
+    {
+        $nodeBinary = isset($this->config['node_binary']) ? $this->config['node_binary'] : null;
+        if ($nodeBinary) {
             $browsershot->setNodeBinary($nodeBinary);
         }
 
-        if ($npmBinary = ($this->config['npm_binary'] ?? null)) {
+        $npmBinary = isset($this->config['npm_binary']) ? $this->config['npm_binary'] : null;
+        if ($npmBinary) {
             $browsershot->setNpmBinary($npmBinary);
         }
 
-        if ($includePath = ($this->config['include_path'] ?? null)) {
+        $includePath = isset($this->config['include_path']) ? $this->config['include_path'] : null;
+        if ($includePath) {
             $browsershot->setIncludePath($includePath);
         }
 
-        if ($chromePath = ($this->config['chrome_path'] ?? null)) {
+        $chromePath = isset($this->config['chrome_path']) ? $this->config['chrome_path'] : null;
+        if ($chromePath) {
             $browsershot->setChromePath($chromePath);
         }
 
-        if ($nodeModulesPath = ($this->config['node_modules_path'] ?? null)) {
+        $nodeModulesPath = isset($this->config['node_modules_path']) ? $this->config['node_modules_path'] : null;
+        if ($nodeModulesPath) {
             $browsershot->setNodeModulePath($nodeModulesPath);
         }
 
-        if ($binPath = ($this->config['bin_path'] ?? null)) {
+        $binPath = isset($this->config['bin_path']) ? $this->config['bin_path'] : null;
+        if ($binPath) {
             $browsershot->setBinPath($binPath);
         }
 
-        if ($tempPath = ($this->config['temp_path'] ?? null)) {
-            $browsershot->setCustomTempPath($tempPath);
-        }
-
-        if ($this->config['write_options_to_file'] ?? false) {
-            $browsershot->writeOptionsToFile();
-        }
-
-        if ($this->config['no_sandbox'] ?? false) {
+        if (! empty($this->config['no_sandbox'])) {
             $browsershot->noSandbox();
         }
     }

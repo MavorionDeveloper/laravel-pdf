@@ -1,112 +1,145 @@
 <?php
 
-namespace Spatie\LaravelPdf;
+namespace Mavorion\LaravelPdf;
 
 use Closure;
-use DateInterval;
-use DateTimeInterface;
-use Illuminate\Contracts\Mail\Attachable;
 use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Foundation\Bus\PendingDispatch;
 use Illuminate\Http\Response;
-use Illuminate\Mail\Attachment;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Traits\Conditionable;
-use Illuminate\Support\Traits\Dumpable;
+use Illuminate\Support\Str;
 use Illuminate\Support\Traits\Macroable;
-use SensitiveParameter;
-use Spatie\LaravelPdf\Caching\PdfCache;
-use Spatie\LaravelPdf\Drivers\PdfDriver;
-use Spatie\LaravelPdf\Drivers\SupportsReadiness;
-use Spatie\LaravelPdf\Encryption\PdfEncryption;
-use Spatie\LaravelPdf\Enums\Format;
-use Spatie\LaravelPdf\Enums\Orientation;
-use Spatie\LaravelPdf\Enums\Permission;
-use Spatie\LaravelPdf\Enums\Unit;
-use Spatie\LaravelPdf\Exceptions\CouldNotGeneratePdf;
-use Spatie\LaravelPdf\Jobs\GeneratePdfJob;
-use Spatie\LaravelPdf\PostProcessing\EncryptPdf;
-use Spatie\LaravelPdf\PostProcessing\PdfPostProcessor;
+use Mavorion\LaravelPdf\Caching\PdfCache;
+use Mavorion\LaravelPdf\Drivers\PdfDriver;
+use Mavorion\LaravelPdf\Drivers\SupportsReadiness;
+use Mavorion\LaravelPdf\Enums\Orientation;
+use Mavorion\LaravelPdf\Exceptions\CouldNotGeneratePdf;
+use Mavorion\LaravelPdf\Jobs\GeneratePdfJob;
 use Spatie\TemporaryDirectory\TemporaryDirectory;
 
-class PdfBuilder implements Attachable, Responsable
+class PdfBuilder implements Responsable
 {
-    use Conditionable;
-    use Dumpable;
     use Macroable;
 
-    public string $viewName = '';
+    /** @var string */
+    public $viewName = '';
 
-    public array $viewData = [];
+    /** @var array */
+    public $viewData = [];
 
-    public string $html = '';
+    /** @var string */
+    public $html = '';
 
-    public string $headerViewName = '';
+    /** @var string */
+    public $headerViewName = '';
 
-    public array $headerData = [];
+    /** @var array */
+    public $headerData = [];
 
-    public ?string $headerHtml = null;
+    /** @var string|null */
+    public $headerHtml;
 
-    public string $footerViewName = '';
+    /** @var string */
+    public $footerViewName = '';
 
-    public array $footerData = [];
+    /** @var array */
+    public $footerData = [];
 
-    public ?string $footerHtml = null;
+    /** @var string|null */
+    public $footerHtml;
 
-    public string $downloadName = '';
+    /** @var string */
+    public $downloadName = '';
 
-    public ?string $format = null;
+    /** @var string|null */
+    public $format;
 
-    public ?array $paperSize = null;
+    /** @var array|null */
+    public $paperSize;
 
-    public ?string $orientation = null;
+    /** @var string|null */
+    public $orientation;
 
-    public ?array $margins = null;
+    /** @var array|null */
+    public $margins;
 
-    public ?float $scale = null;
+    /** @var float|null */
+    public $scale;
 
-    public ?string $pageRanges = null;
+    /** @var string|null */
+    public $pageRanges;
 
-    public bool $tagged = false;
+    /** @var bool */
+    public $tagged = false;
 
-    public ?string $waitForReady = null;
+    /** @var string|null */
+    public $waitForReady;
 
-    public ?int $waitForReadyTimeout = null;
+    /** @var int|null */
+    public $waitForReadyTimeout;
 
-    public ?PdfMetadata $metadata = null;
+    /** @var PdfMetadata|null */
+    public $metadata;
 
-    public ?PdfEncryption $encryption = null;
+    /** @var string */
+    protected $visibility = 'private';
 
-    protected string $visibility = 'private';
-
-    protected ?Closure $customizeBrowsershot = null;
-
-    protected array $responseHeaders = [
+    /** @var array */
+    protected $responseHeaders = [
         'Content-Type' => 'application/pdf',
     ];
 
-    protected bool $onLambda = false;
+    /** @var bool */
+    protected $onLambda = false;
 
-    protected ?string $diskName = null;
+    /** @var string|null */
+    protected $diskName;
 
-    protected ?PdfDriver $driver = null;
+    /** @var PdfDriver|null */
+    protected $driver;
 
-    protected ?string $driverName = null;
+    /** @var string|null */
+    protected $driverName;
 
-    protected ?bool $shouldCache = null;
+    /** @var bool|null */
+    protected $shouldCache;
 
-    protected DateTimeInterface|DateInterval|int|null $cacheTtl = null;
+    /** @var \DateTimeInterface|\DateInterval|int|null */
+    protected $cacheTtl;
 
-    protected ?string $cacheKey = null;
+    /** @var string|null */
+    protected $cacheKey;
 
-    public function setDriver(PdfDriver $driver): self
+    /**
+     * @return $this
+     */
+    public function when($condition, callable $callback, callable $default = null)
+    {
+        if ($condition) {
+            $callback($this, $condition);
+        } elseif ($default) {
+            $default($this, $condition);
+        }
+
+        return $this;
+    }
+
+    /**
+     * @return $this
+     */
+    public function unless($condition, callable $callback, callable $default = null)
+    {
+        return $this->when(! $condition, $callback, $default);
+    }
+
+    public function setDriver(PdfDriver $driver)
     {
         $this->driver = $driver;
 
         return $this;
     }
 
-    public function driver(string $driverName): self
+    public function driver($driverName)
     {
         $this->driverName = $driverName;
 
@@ -115,7 +148,10 @@ class PdfBuilder implements Attachable, Responsable
         return $this;
     }
 
-    protected function getDriver(): PdfDriver
+    /**
+     * @return PdfDriver
+     */
+    protected function getDriver()
     {
         if ($this->driver) {
             $driver = $this->driver;
@@ -132,7 +168,7 @@ class PdfBuilder implements Attachable, Responsable
         return $driver;
     }
 
-    protected function ensureDriverSupportsReadiness(PdfDriver $driver): void
+    protected function ensureDriverSupportsReadiness(PdfDriver $driver)
     {
         if ($this->waitForReady === null) {
             return;
@@ -143,11 +179,11 @@ class PdfBuilder implements Attachable, Responsable
         }
 
         throw CouldNotGeneratePdf::driverDoesNotSupportReadiness(
-            $this->driverName ?? config('laravel-pdf.driver', 'browsershot'),
+            $this->driverName ?: config('laravel-pdf.driver', 'browsershot')
         );
     }
 
-    public function view(string $view, array $data = []): self
+    public function view($view, array $data = [])
     {
         $this->viewName = $view;
 
@@ -156,7 +192,7 @@ class PdfBuilder implements Attachable, Responsable
         return $this;
     }
 
-    public function headerView(string $view, array $data = []): self
+    public function headerView($view, array $data = [])
     {
         $this->headerViewName = $view;
 
@@ -165,7 +201,7 @@ class PdfBuilder implements Attachable, Responsable
         return $this;
     }
 
-    public function footerView(string $view, array $data = []): self
+    public function footerView($view, array $data = [])
     {
         $this->footerViewName = $view;
 
@@ -174,28 +210,24 @@ class PdfBuilder implements Attachable, Responsable
         return $this;
     }
 
-    public function landscape(): self
+    public function landscape()
     {
         return $this->orientation(Orientation::Landscape);
     }
 
-    public function portrait(): self
+    public function portrait()
     {
         return $this->orientation(Orientation::Portrait);
     }
 
-    public function orientation(string|Orientation $orientation): self
+    public function orientation($orientation)
     {
-        if ($orientation instanceof Orientation) {
-            $orientation = $orientation->value;
-        }
-
         $this->orientation = $orientation;
 
         return $this;
     }
 
-    public function inline(string $downloadName = ''): self
+    public function inline($downloadName = '')
     {
         $this->name($downloadName);
 
@@ -207,30 +239,30 @@ class PdfBuilder implements Attachable, Responsable
         return $this;
     }
 
-    public function html(string $html): self
+    public function html($html)
     {
         $this->html = $html;
 
         return $this;
     }
 
-    public function headerHtml(string $html): self
+    public function headerHtml($html)
     {
         $this->headerHtml = $html;
 
         return $this;
     }
 
-    public function footerHtml(string $html): self
+    public function footerHtml($html)
     {
         $this->footerHtml = $html;
 
         return $this;
     }
 
-    public function download(?string $downloadName = null): self
+    public function download($downloadName = null)
     {
-        $this->downloadName ?: $this->name($downloadName ?? 'download');
+        $this->downloadName ?: $this->name($downloadName ?: 'download');
 
         $this->addHeaders([
             'Content-Type' => 'application/pdf',
@@ -240,16 +272,16 @@ class PdfBuilder implements Attachable, Responsable
         return $this;
     }
 
-    public function headers(array $headers): self
+    public function headers(array $headers)
     {
         $this->addHeaders($headers);
 
         return $this;
     }
 
-    public function name(string $downloadName): self
+    public function name($downloadName)
     {
-        if (! str_ends_with(strtolower($downloadName), '.pdf')) {
+        if (! Str::endsWith(strtolower($downloadName), '.pdf')) {
             $downloadName .= '.pdf';
         }
 
@@ -258,90 +290,73 @@ class PdfBuilder implements Attachable, Responsable
         return $this;
     }
 
-    public function base64(): string
+    public function base64()
     {
         return base64_encode($this->generatePdfContent());
     }
 
-    public function margins(
-        float $top = 0,
-        float $right = 0,
-        float $bottom = 0,
-        float $left = 0,
-        Unit|string $unit = 'mm'
-    ): self {
-        if ($unit instanceof Unit) {
-            $unit = $unit->value;
-        }
-
+    public function margins($top = 0, $right = 0, $bottom = 0, $left = 0, $unit = 'mm')
+    {
         $this->margins = compact(
             'top',
             'right',
             'bottom',
             'left',
-            'unit',
+            'unit'
         );
 
         return $this;
     }
 
-    public function format(string|Format $format): self
+    public function format($format)
     {
-        if ($format instanceof Format) {
-            $format = $format->value;
-        }
-
         $this->format = $format;
 
         return $this;
     }
 
-    public function paperSize(float $width, float $height, Unit|string $unit = 'mm'): self
+    public function paperSize($width, $height, $unit = 'mm')
     {
-        if ($unit instanceof Unit) {
-            $unit = $unit->value;
-        }
-
         $this->paperSize = compact(
             'width',
             'height',
-            'unit',
+            'unit'
         );
 
         return $this;
     }
 
-    public function scale(float $scale): self
+    public function scale($scale)
     {
         $this->scale = $scale;
 
         return $this;
     }
 
-    public function pageRanges(string $pageRanges): self
+    public function pageRanges($pageRanges)
     {
         $this->pageRanges = $pageRanges;
 
         return $this;
     }
 
-    public function tagged(): self
+    public function tagged()
     {
         $this->tagged = true;
 
         return $this;
     }
 
-    public function waitUntilReady(?string $expression = null, ?int $timeout = null): self
+    public function waitUntilReady($expression = null, $timeout = null)
     {
-        $this->waitForReady = $expression ?? 'window.pdfReady === true';
+        $this->waitForReady = $expression ?: 'window.pdfReady === true';
 
         $this->waitForReadyTimeout = $timeout;
 
         return $this;
     }
 
-    public function cache(DateTimeInterface|DateInterval|int|null $ttl = null, ?string $key = null): self
+    public function cache($ttl = null, $key = null)
     {
         $this->shouldCache = true;
 
@@ -352,82 +367,57 @@ class PdfBuilder implements Attachable, Responsable
         return $this;
     }
 
-    public function dontCache(): self
+    public function dontCache()
     {
         $this->shouldCache = false;
 
         return $this;
     }
 
-    protected function shouldCache(): bool
+    /**
+     * @return bool
+     */
+    protected function shouldCache()
     {
-        return $this->shouldCache ?? config('laravel-pdf.cache.automatic', false);
+        if ($this->shouldCache !== null) {
+            return $this->shouldCache;
+        }
+
+        return config('laravel-pdf.cache.automatic', false);
     }
 
     public function meta(
-        ?string $title = null,
-        ?string $author = null,
-        ?string $subject = null,
-        ?string $keywords = null,
-        ?string $creator = null,
-        string|DateTimeInterface|null $creationDate = null,
-    ): self {
-        if ($creationDate instanceof DateTimeInterface) {
+        $title = null,
+        $author = null,
+        $subject = null,
+        $keywords = null,
+        $creator = null,
+        $creationDate = null
+    ) {
+        if ($creationDate instanceof \DateTimeInterface) {
             $offset = str_replace(':', "'", $creationDate->format('P'))."'";
             $creationDate = 'D:'.$creationDate->format('YmdHis').$offset;
         }
 
-        $this->metadata = new PdfMetadata(
-            title: $title,
-            author: $author,
-            subject: $subject,
-            keywords: $keywords,
-            creator: $creator,
-            creationDate: $creationDate,
-        );
+        $this->metadata = new PdfMetadata($title, $author, $subject, $keywords, $creator, $creationDate);
 
         return $this;
     }
 
-    /**
-     * @param  array<int, Permission>|null  $permissions  The permissions to grant. When null, every permission is granted.
-     */
-    public function encrypt(
-        #[SensitiveParameter] string $userPassword = '',
-        #[SensitiveParameter] ?string $ownerPassword = null,
-        ?array $permissions = null,
-    ): self {
-        $this->encryption = new PdfEncryption($userPassword, $ownerPassword, $permissions);
-
-        return $this;
-    }
-
-    public function withBrowsershot(callable $callback): self
-    {
-        $this->customizeBrowsershot = $callback;
-
-        return $this;
-    }
-
-    public function getCustomizeBrowsershotCallback(): ?Closure
-    {
-        return $this->customizeBrowsershot;
-    }
-
-    public function onLambda(): self
+    public function onLambda()
     {
         $this->onLambda = true;
 
         return $this;
     }
 
-    public function save(string $path): self
+    public function save($path)
     {
         if ($this->diskName) {
             return $this->saveOnDisk($this->diskName, $path);
         }
 
-        if ($this->shouldCache() || $this->hasPostProcessors()) {
+        if ($this->shouldCache() || $this->hasMetadata()) {
             file_put_contents($path, $this->generatePdfContent());
 
             return $this;
@@ -438,32 +428,31 @@ class PdfBuilder implements Attachable, Responsable
             $this->getHeaderHtml(),
             $this->getFooterHtml(),
             $this->buildOptions(),
-            $path,
+            $path
         );
 
         return $this;
     }
 
-    public function saveQueued(string $path, ?string $connection = null, ?string $queue = null): QueuedPdfResponse
+    /**
+     * @return QueuedPdfResponse
+     */
+    public function saveQueued($path, $connection = null, $queue = null)
     {
-        if ($this->customizeBrowsershot) {
-            throw CouldNotGeneratePdf::cannotQueueWithBrowsershotClosure();
-        }
-
-        $driverName = $this->driverName ?? config('laravel-pdf.driver', 'browsershot');
+        $driverName = $this->driverName ?: config('laravel-pdf.driver', 'browsershot');
 
         $jobClass = config('laravel-pdf.job', GeneratePdfJob::class);
 
         $job = new $jobClass(
-            html: $this->getHtml(),
-            headerHtml: $this->getHeaderHtml(),
-            footerHtml: $this->getFooterHtml(),
-            options: $this->buildOptions(),
-            path: $path,
-            diskName: $this->diskName,
-            visibility: $this->visibility,
-            driverName: $driverName,
-            metadata: $this->metadata,
+            $this->getHtml(),
+            $this->getHeaderHtml(),
+            $this->getFooterHtml(),
+            $this->buildOptions(),
+            $path,
+            $this->diskName,
+            $this->visibility,
+            $driverName,
+            $this->metadata
         );
 
         if ($connection) {
@@ -479,7 +468,7 @@ class PdfBuilder implements Attachable, Responsable
         return new QueuedPdfResponse($dispatch, $job);
     }
 
-    public function disk(string $diskName, string $visibility = 'private'): self
+    public function disk($diskName, $visibility = 'private')
     {
         $this->diskName = $diskName;
         $this->visibility = $visibility;
@@ -487,7 +476,7 @@ class PdfBuilder implements Attachable, Responsable
         return $this;
     }
 
-    protected function saveOnDisk(string $diskName, string $path): self
+    protected function saveOnDisk($diskName, $path)
     {
         if ($this->shouldCache()) {
             Storage::disk($diskName)->put($path, $this->generatePdfContent(), $this->visibility);
@@ -504,21 +493,24 @@ class PdfBuilder implements Attachable, Responsable
             $this->getHeaderHtml(),
             $this->getFooterHtml(),
             $this->buildOptions(),
-            $temporaryDirectory->path($fileName),
+            $temporaryDirectory->path($fileName)
         );
 
         $content = file_get_contents($temporaryDirectory->path($fileName));
 
         $temporaryDirectory->delete();
 
-        $content = $this->applyPostProcessors($content);
+        $content = $this->applyMetadata($content);
 
         Storage::disk($diskName)->put($path, $content, $this->visibility);
 
         return $this;
     }
 
-    public function getHtml(): string
+    /**
+     * @return string
+     */
+    public function getHtml()
     {
         if ($this->viewName) {
             $this->html = view($this->viewName, $this->viewData)->render();
@@ -531,7 +523,10 @@ class PdfBuilder implements Attachable, Responsable
         return '&nbsp';
     }
 
-    public function getHeaderHtml(): ?string
+    /**
+     * @return string|null
+     */
+    public function getHeaderHtml()
     {
         if ($this->headerViewName) {
             $this->headerHtml = view($this->headerViewName, $this->headerData)->render();
@@ -544,7 +539,10 @@ class PdfBuilder implements Attachable, Responsable
         return null;
     }
 
-    public function getFooterHtml(): ?string
+    /**
+     * @return string|null
+     */
+    public function getFooterHtml()
     {
         if ($this->footerViewName) {
             $this->footerHtml = view($this->footerViewName, $this->footerData)->render();
@@ -557,7 +555,10 @@ class PdfBuilder implements Attachable, Responsable
         return null;
     }
 
-    protected function getAllHtml(): string
+    /**
+     * @return string
+     */
+    protected function getAllHtml()
     {
         return implode(PHP_EOL, [
             $this->getHeaderHtml(),
@@ -566,7 +567,10 @@ class PdfBuilder implements Attachable, Responsable
         ]);
     }
 
-    protected function buildOptions(): PdfOptions
+    /**
+     * @return PdfOptions
+     */
+    protected function buildOptions()
     {
         $options = new PdfOptions;
 
@@ -577,14 +581,16 @@ class PdfBuilder implements Attachable, Responsable
         $options->scale = $this->scale;
         $options->pageRanges = $this->pageRanges;
         $options->tagged = $this->tagged;
-        $options->encryption = $this->encryption;
         $options->waitForReady = $this->waitForReady;
         $options->waitForReadyTimeout = $this->waitForReadyTimeout;
 
         return $options;
     }
 
-    public function generatePdfContent(): string
+    /**
+     * @return string
+     */
+    public function generatePdfContent()
     {
         $html = $this->getHtml();
         $headerHtml = $this->getHeaderHtml();
@@ -595,26 +601,32 @@ class PdfBuilder implements Attachable, Responsable
             return $this->processPdfContent($html, $headerHtml, $footerHtml, $options);
         }
 
-        if ($this->customizeBrowsershot && $this->cacheKey === null) {
-            throw CouldNotGeneratePdf::cannotCacheWithBrowsershotClosure();
-        }
+        $builder = $this;
 
         return app(PdfCache::class)->remember(
             $this->cacheFingerprint($html, $headerHtml, $footerHtml, $options),
             $this->cacheKey,
             $this->cacheTtl,
-            fn () => $this->processPdfContent($html, $headerHtml, $footerHtml, $options),
+            function () use ($builder, $html, $headerHtml, $footerHtml, $options) {
+                return $builder->processPdfContent($html, $headerHtml, $footerHtml, $options);
+            }
         );
     }
 
-    protected function processPdfContent(string $html, ?string $headerHtml, ?string $footerHtml, PdfOptions $options): string
+    /**
+     * @return string
+     */
+    public function processPdfContent($html, $headerHtml, $footerHtml, PdfOptions $options)
     {
         $content = $this->getDriver()->generatePdf($html, $headerHtml, $footerHtml, $options);
 
-        return $this->applyPostProcessors($content);
+        return $this->applyMetadata($content);
     }
 
-    protected function cacheFingerprint(string $html, ?string $headerHtml, ?string $footerHtml, PdfOptions $options): string
+    /**
+     * @return string
+     */
+    protected function cacheFingerprint($html, $headerHtml, $footerHtml, PdfOptions $options)
     {
         return serialize([
             $html,
@@ -627,52 +639,40 @@ class PdfBuilder implements Attachable, Responsable
         ]);
     }
 
-    protected function applyPostProcessors(string $pdfContent): string
+    /**
+     * @return string
+     */
+    protected function applyMetadata($pdfContent)
     {
         if ($this->hasMetadata()) {
             $pdfContent = PdfMetadataWriter::write($pdfContent, $this->metadata);
         }
 
-        foreach ($this->postProcessors() as $postProcessor) {
-            $pdfContent = $postProcessor->process($pdfContent);
-        }
-
         return $pdfContent;
     }
 
-    protected function hasMetadata(): bool
+    /**
+     * @return bool
+     */
+    protected function hasMetadata()
     {
         return $this->metadata !== null && ! $this->metadata->isEmpty();
     }
 
-    protected function hasPostProcessors(): bool
-    {
-        return $this->hasMetadata() || $this->encryption !== null;
-    }
-
-    /**
-     * @return array<int, PdfPostProcessor>
-     */
-    protected function postProcessors(): array
-    {
-        if ($this->encryption === null) {
-            return [];
-        }
-
-        return [new EncryptPdf($this->encryption)];
-    }
-
-    protected function configureBrowsershotDriver(PdfDriver $driver): void
+    protected function configureBrowsershotDriver(PdfDriver $driver)
     {
         if (! $driver instanceof Drivers\BrowsershotDriver) {
             return;
         }
 
         $driver->onLambda($this->onLambda);
-        $driver->customizeBrowsershot($this->customizeBrowsershot);
     }
 
-    public function toResponse($request): Response
+    /**
+     * @param  \Illuminate\Http\Request  $request
+     * @return Response
+     */
+    public function toResponse($request)
     {
         if (! $this->hasHeader('Content-Disposition')) {
             $this->inline($this->downloadName);
@@ -683,44 +683,65 @@ class PdfBuilder implements Attachable, Responsable
         return response($pdfContent, 200, $this->responseHeaders);
     }
 
-    public function toMailAttachment(): Attachment
+    /**
+     * Attach the generated PDF to a Mailable using the pre-Attachable
+     * `attachData()` API (there is no Attachable contract in this
+     * Laravel version).
+     *
+     * @param  \Illuminate\Mail\Mailable  $mailable
+     * @return \Illuminate\Mail\Mailable
+     */
+    public function attachTo($mailable)
     {
-        return Attachment::fromData(fn () => $this->generatePdfContent())
-            ->as($this->downloadName)
-            ->withMime('application/pdf');
+        return $mailable->attachData($this->generatePdfContent(), $this->downloadName, [
+            'mime' => 'application/pdf',
+        ]);
     }
 
-    protected function addHeaders(array $headers): self
+    protected function addHeaders(array $headers)
     {
         $this->responseHeaders = array_merge($this->responseHeaders, $headers);
 
         return $this;
     }
 
-    protected function hasHeader(string $headerName): bool
+    /**
+     * @return bool
+     */
+    protected function hasHeader($headerName)
     {
         return array_key_exists($headerName, $this->responseHeaders);
     }
 
-    public function isInline(): bool
+    /**
+     * @return bool
+     */
+    public function isInline()
     {
         if (! $this->hasHeader('Content-Disposition')) {
             return false;
         }
 
-        return str_contains($this->responseHeaders['Content-Disposition'], 'inline');
+        return Str::contains($this->responseHeaders['Content-Disposition'], 'inline');
     }
 
-    public function isDownload(): bool
+    /**
+     * @return bool
+     */
+    public function isDownload()
     {
         if (! $this->hasHeader('Content-Disposition')) {
             return false;
         }
 
-        return str_contains($this->responseHeaders['Content-Disposition'], 'attachment');
+        return Str::contains($this->responseHeaders['Content-Disposition'], 'attachment');
     }
 
-    public function contains(string|array $text): bool
+    /**
+     * @param  string|array  $text
+     * @return bool
+     */
+    public function contains($text)
     {
         if (is_string($text)) {
             $text = [$text];
@@ -729,7 +750,7 @@ class PdfBuilder implements Attachable, Responsable
         $html = $this->getAllHtml();
 
         foreach ($text as $singleText) {
-            if (str_contains($html, $singleText)) {
+            if (Str::contains($html, $singleText)) {
                 return true;
             }
         }

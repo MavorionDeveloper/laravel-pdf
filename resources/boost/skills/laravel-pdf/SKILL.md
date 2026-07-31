@@ -14,7 +14,7 @@ Use this skill when the user needs to generate PDFs in a Laravel application usi
 Create a PDF from a Blade view:
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Facades\Pdf;
 
 Pdf::view('pdf.invoice', ['invoice' => $invoice])
     ->save('/some/directory/invoice.pdf');
@@ -31,7 +31,7 @@ Pdf::html('<h1>Hello world</h1>')->save('hello.pdf');
 Use the `pdf()` helper to return a PDF as a response. By default, it is inlined in the browser:
 
 ```php
-use function Spatie\LaravelPdf\Support\pdf;
+use function Mavorion\LaravelPdf\Support\pdf;
 
 class DownloadInvoiceController
 {
@@ -58,7 +58,7 @@ return pdf()
 ### Paper format
 
 ```php
-use Spatie\LaravelPdf\Enums\Format;
+use Mavorion\LaravelPdf\Enums\Format;
 
 Pdf::view('pdf.invoice', $data)
     ->format(Format::A4)
@@ -137,8 +137,8 @@ $base64 = Pdf::view('pdf.invoice', $data)->base64();
 In a service provider:
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
-use Spatie\LaravelPdf\Enums\Format;
+use Mavorion\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Enums\Format;
 
 Pdf::default()
     ->format(Format::A4)
@@ -261,7 +261,7 @@ Note: `saveQueued()` cannot be used with `withBrowsershot()`.
 Fake PDF generation in tests:
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Facades\Pdf;
 
 beforeEach(function () {
     Pdf::fake();

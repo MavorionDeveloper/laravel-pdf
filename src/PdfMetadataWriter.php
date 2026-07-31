@@ -1,6 +1,6 @@
 <?php
 
-namespace Spatie\LaravelPdf;
+namespace Mavorion\LaravelPdf;
 
 use RuntimeException;
 

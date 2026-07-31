@@ -1,23 +1,28 @@
 <?php
 
-namespace Spatie\LaravelPdf\Caching;
+namespace Mavorion\LaravelPdf\Caching;
 
 use Closure;
-use DateInterval;
-use DateTimeInterface;
 use Illuminate\Support\Facades\Cache;
 
 class DefaultPdfCache implements PdfCache
 {
-    public function remember(string $fingerprint, ?string $key, DateTimeInterface|DateInterval|int|null $ttl, Closure $generate): string
+    /**
+     * @return string
+     */
+    public function remember($fingerprint, $key, $ttl, Closure $generate)
     {
         $store = Cache::store(config('laravel-pdf.cache.store'));
 
         $cacheKey = $this->cacheKey($fingerprint, $key);
 
-        $ttl ??= config('laravel-pdf.cache.ttl');
+        if ($ttl === null) {
+            $ttl = config('laravel-pdf.cache.ttl');
+        }
 
-        $encode = fn () => base64_encode($generate());
+        $encode = function () use ($generate) {
+            return base64_encode($generate());
+        };
 
         $cached = $ttl === null
             ? $store->rememberForever($cacheKey, $encode)
@@ -26,10 +31,13 @@ class DefaultPdfCache implements PdfCache
         return base64_decode($cached);
     }
 
-    protected function cacheKey(string $fingerprint, ?string $key): string
+    /**
+     * @return string
+     */
+    protected function cacheKey($fingerprint, $key)
     {
         $prefix = config('laravel-pdf.cache.prefix', 'laravel-pdf');
 
-        return $prefix.':'.($key ?? sha1($fingerprint));
+        return $prefix.':'.($key !== null ? $key : sha1($fingerprint));
     }
 }

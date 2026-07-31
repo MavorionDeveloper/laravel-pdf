@@ -1,24 +1,34 @@
 <?php
 
-namespace Spatie\LaravelPdf\Tests\TestSupport;
+namespace Mavorion\LaravelPdf\Tests\TestSupport;
 
-use Spatie\LaravelPdf\Drivers\PdfDriver;
-use Spatie\LaravelPdf\Drivers\SupportsReadiness;
-use Spatie\LaravelPdf\PdfOptions;
+use Mavorion\LaravelPdf\Drivers\PdfDriver;
+use Mavorion\LaravelPdf\Drivers\SupportsReadiness;
+use Mavorion\LaravelPdf\PdfOptions;
 
 class FakeDriver implements PdfDriver, SupportsReadiness
 {
-    public int $generateCount = 0;
+    /** @var int */
+    public $generateCount = 0;
 
-    public int $saveCount = 0;
+    /** @var int */
+    public $saveCount = 0;
 
-    public ?PdfOptions $lastOptions = null;
+    /** @var PdfOptions|null */
+    public $lastOptions;
 
-    public ?string $lastHtml = null;
+    /** @var string|null */
+    public $lastHtml;
 
-    public function __construct(public string $content = '%PDF-fake') {}
+    /** @var string */
+    public $content;
 
-    public function generatePdf(string $html, ?string $headerHtml, ?string $footerHtml, PdfOptions $options): string
+    public function __construct($content = '%PDF-fake')
+    {
+        $this->content = $content;
+    }
+
+    public function generatePdf($html, $headerHtml, $footerHtml, PdfOptions $options)
     {
         $this->generateCount++;
         $this->lastOptions = $options;
@@ -27,7 +37,7 @@ class FakeDriver implements PdfDriver, SupportsReadiness
         return $this->content;
     }
 
-    public function savePdf(string $html, ?string $headerHtml, ?string $footerHtml, PdfOptions $options, string $path): void
+    public function savePdf($html, $headerHtml, $footerHtml, PdfOptions $options, $path)
     {
         $this->saveCount++;
         $this->lastOptions = $options;

@@ -1,42 +1,60 @@
 <?php
 
-use Spatie\LaravelPdf\Exceptions\CouldNotGeneratePdf;
-use Spatie\LaravelPdf\Facades\Pdf;
-use Spatie\LaravelPdf\Tests\TestSupport\FakeDriver;
+namespace Mavorion\LaravelPdf\Tests\Unit;
 
-it('does not wait for readiness by default', function () {
-    $builder = Pdf::html('<p>hi</p>');
+use Mavorion\LaravelPdf\Exceptions\CouldNotGeneratePdf;
+use Mavorion\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Tests\Concerns\InteractsWithPrivates;
+use Mavorion\LaravelPdf\Tests\TestCase;
+use Mavorion\LaravelPdf\Tests\TestSupport\FakeDriver;
+use Mavorion\LaravelPdf\Tests\TestSupport\NoReadinessDriver;
 
-    $options = invade($builder)->buildOptions();
+class ReadinessTest extends TestCase
+{
+    use InteractsWithPrivates;
 
-    expect($options->waitForReady)->toBeNull();
-});
+    public function test_it_does_not_wait_for_readiness_by_default()
+    {
+        $builder = Pdf::html('<p>hi</p>');
 
-it('waits for the default readiness flag', function () {
-    $builder = Pdf::html('<p>hi</p>')->waitUntilReady();
+        $options = $this->callMethod($builder, 'buildOptions');
 
-    $options = invade($builder)->buildOptions();
+        $this->assertNull($options->waitForReady);
+    }
 
-    expect($options->waitForReady)->toBe('window.pdfReady === true');
-});
+    public function test_it_waits_for_the_default_readiness_flag()
+    {
+        $builder = Pdf::html('<p>hi</p>')->waitUntilReady();
 
-it('waits for a custom readiness expression with a timeout', function () {
-    $builder = Pdf::html('<p>hi</p>')->waitUntilReady('window.ready', 5000);
+        $options = $this->callMethod($builder, 'buildOptions');
 
-    $options = invade($builder)->buildOptions();
+        $this->assertSame('window.pdfReady === true', $options->waitForReady);
+    }
 
-    expect($options->waitForReady)->toBe('window.ready');
-    expect($options->waitForReadyTimeout)->toBe(5000);
-});
+    public function test_it_waits_for_a_custom_readiness_expression_with_a_timeout()
+    {
+        $builder = Pdf::html('<p>hi</p>')->waitUntilReady('window.ready', 5000);
 
-it('passes the readiness expression to a supporting driver', function () {
-    $driver = new FakeDriver;
+        $options = $this->callMethod($builder, 'buildOptions');
 
-    Pdf::html('<p>hi</p>')->setDriver($driver)->waitUntilReady()->base64();
+        $this->assertSame('window.ready', $options->waitForReady);
+        $this->assertSame(5000, $options->waitForReadyTimeout);
+    }
 
-    expect($driver->lastOptions->waitForReady)->toBe('window.pdfReady === true');
-});
+    public function test_it_passes_the_readiness_expression_to_a_supporting_driver()
+    {
+        $driver = new FakeDriver;
 
-it('throws when the active driver does not support readiness', function () {
-    Pdf::html('<p>hi</p>')->driver('dompdf')->waitUntilReady()->base64();
-})->throws(CouldNotGeneratePdf::class, 'does not support waiting for readiness');
+        Pdf::html('<p>hi</p>')->setDriver($driver)->waitUntilReady()->base64();
+
+        $this->assertSame('window.pdfReady === true', $driver->lastOptions->waitForReady);
+    }
+
+    public function test_it_throws_when_the_active_driver_does_not_support_readiness()
+    {
+        $this->expectException(CouldNotGeneratePdf::class);
+        $this->expectExceptionMessageRegExp('/does not support waiting for readiness/');
+
+        Pdf::html('<p>hi</p>')->setDriver(new NoReadinessDriver)->waitUntilReady()->base64();
+    }
+}

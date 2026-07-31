@@ -10,7 +10,7 @@ There are various options to customize the output of the PDFs. You can change th
 You can set a header and footer on every page of the PDF. You can use the `headerView` and `footerView` methods to set the HTML for the header and footer.
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Facades\Pdf;
 
 Pdf::view('pdf.invoice', ['invoice' => $invoice])
     ->headerView('pdf.invoice.header')
@@ -21,7 +21,7 @@ Pdf::view('pdf.invoice', ['invoice' => $invoice])
 You can also use the `headerHtml` and `footerHtml` methods to set the HTML for the header and footer.
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Facades\Pdf;
 
 Pdf::view('pdf.invoice', ['invoice' => $invoice])
     ->headerHtml('<div>My header</div>')
@@ -101,7 +101,7 @@ Headers and footers are rendered by Chromium in a separate, isolated document. T
 **Make room for the header and footer with your top and bottom margins.** Chromium draws the header inside the top margin and the footer inside the bottom margin. It does not enlarge those margins to fit their content, so if a margin is smaller than the rendered header or footer, it will overlap your main content. Increase `marginTop` and `marginBottom` until there is enough room.
 
 ```php
-use Spatie\LaravelPdf\Enums\Unit;
+use Mavorion\LaravelPdf\Enums\Unit;
 
 Pdf::view('pdf.invoice', $data)
     ->margins(0.9, 0.39, 0.6, 0.39, Unit::Inch)
@@ -115,7 +115,7 @@ Pdf::view('pdf.invoice', $data)
 By default, all PDFs are created in portrait mode. You can change this by calling the `landscape` method.
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Facades\Pdf;
 
 Pdf::view('pdf.invoice', ['invoice' => $invoice])
     ->landscape()
@@ -125,8 +125,8 @@ Pdf::view('pdf.invoice', ['invoice' => $invoice])
 Alternatively, you can use the `Orientation` method.
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
-use \Spatie\LaravelPdf\Enums\Orientation;
+use Mavorion\LaravelPdf\Facades\Pdf;
+use \Mavorion\LaravelPdf\Enums\Orientation;
 
 Pdf::view('pdf.invoice', ['invoice' => $invoice])
     ->orientation(Orientation::Landscape)
@@ -138,8 +138,8 @@ Pdf::view('pdf.invoice', ['invoice' => $invoice])
 By default, all PDFs are created in Letter format. You can change this by calling the `format` method.
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
-use Spatie\LaravelPdf\Enums\Format;
+use Mavorion\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Enums\Format;
 
 Pdf::view('pdf.invoice', ['invoice' => $invoice])
     ->format(Format::A3) // or you can pass a string like 'a3'
@@ -167,7 +167,7 @@ A6: 4.13in  x  5.83in
 If you don't want to use standardized formats, you can also use the `paperSize` method instead.
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Facades\Pdf;
 
 Pdf::view('pdf.receipt', ['order' => $order])
     ->paperSize(57, 500, 'mm')
@@ -179,7 +179,7 @@ Pdf::view('pdf.receipt', ['order' => $order])
 Margins can be set using the `margins` method. The unit of the margins is millimeters by default.
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Facades\Pdf;
 
 Pdf::view('pdf.invoice', ['invoice' => $invoice])
     ->margins($top, $right, $bottom, $left)
@@ -190,8 +190,8 @@ Optionally you can give a custom unit to the `margins` as the fifth parameter.
 
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
-use Spatie\LaravelPdf\Enums\Unit;
+use Mavorion\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Enums\Unit;
 
 Pdf::view('pdf.invoice', ['invoice' => $invoice])
     ->margins($top, $right, $bottom, $left, Unit::Pixel)
@@ -203,7 +203,7 @@ Pdf::view('pdf.invoice', ['invoice' => $invoice])
 You can scale the content of the PDF using the `scale` method. The value must be between 0.1 and 2.0.
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Facades\Pdf;
 
 Pdf::view('pdf.invoice', ['invoice' => $invoice])
     ->scale(0.75)
@@ -217,7 +217,7 @@ Pdf::view('pdf.invoice', ['invoice' => $invoice])
 You can select specific pages to include in the output using the `pageRanges` method. The format supports individual pages and ranges.
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Facades\Pdf;
 
 Pdf::view('pdf.report', ['report' => $report])
     ->pageRanges('1-3, 5')
@@ -231,7 +231,7 @@ Pdf::view('pdf.report', ['report' => $report])
 You can generate a tagged (accessible) PDF using the `tagged` method. Tagged PDFs include structural information that makes them accessible to screen readers.
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Facades\Pdf;
 
 Pdf::view('pdf.invoice', ['invoice' => $invoice])
     ->tagged()
@@ -245,7 +245,7 @@ Pdf::view('pdf.invoice', ['invoice' => $invoice])
 You can set PDF document metadata such as title, author, subject, and keywords using the `meta` method. This metadata is displayed in PDF viewers — for example, the title is shown in the browser tab when viewing a PDF inline.
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Facades\Pdf;
 
 Pdf::view('pdf.invoice', ['invoice' => $invoice])
     ->meta(
@@ -263,7 +263,7 @@ All parameters are optional — only the fields you specify will be included in 
 You can also set a creation date. It accepts a `DateTimeInterface` instance (such as a Carbon date) or a raw PDF date string.
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Facades\Pdf;
 
 Pdf::view('pdf.invoice', ['invoice' => $invoice])
     ->meta(title: 'Invoice #123', creationDate: now())
@@ -277,7 +277,7 @@ Metadata works with all drivers (Browsershot, Cloudflare, and DOMPDF).
 You can conditionally apply formatting options using the `when` and `unless` methods. This is useful when you want to change the PDF output based on some condition without breaking the method chain.
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Facades\Pdf;
 
 Pdf::view('pdf.invoice', ['invoice' => $invoice])
     ->format('a4')
@@ -291,7 +291,7 @@ Pdf::view('pdf.invoice', ['invoice' => $invoice])
 The `unless` method works the opposite way:
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Facades\Pdf;
 
 Pdf::view('pdf.report', ['report' => $report])
     ->unless($report->isCompact(), fn ($pdf) => $pdf->margins(20, 15, 20, 15))
@@ -303,7 +303,7 @@ Pdf::view('pdf.report', ['report' => $report])
 You can call `dump` or `dd` on the builder to inspect its current state:
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Facades\Pdf;
 
 Pdf::view('pdf.invoice', ['invoice' => $invoice])
     ->format('a4')

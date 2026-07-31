@@ -7,13 +7,13 @@ You can create your own PDF generation driver by implementing the `PdfDriver` in
 
 ## Creating a driver
 
-A driver must implement the `Spatie\LaravelPdf\Drivers\PdfDriver` interface:
+A driver must implement the `Mavorion\LaravelPdf\Drivers\PdfDriver` interface:
 
 ```php
 namespace App\Pdf\Drivers;
 
-use Spatie\LaravelPdf\Drivers\PdfDriver;
-use Spatie\LaravelPdf\PdfOptions;
+use Mavorion\LaravelPdf\Drivers\PdfDriver;
+use Mavorion\LaravelPdf\PdfOptions;
 
 class WeasyPrintDriver implements PdfDriver
 {
@@ -75,7 +75,7 @@ class PdfServiceProvider extends ServiceProvider
 Once registered, you can use the driver on a per-PDF basis:
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Facades\Pdf;
 
 Pdf::view('pdfs.invoice', ['invoice' => $invoice])
     ->driver('weasyprint')
@@ -86,7 +86,7 @@ To make it the default driver, bind it to the `PdfDriver` interface in your serv
 
 ```php
 use App\Pdf\Drivers\WeasyPrintDriver;
-use Spatie\LaravelPdf\Drivers\PdfDriver;
+use Mavorion\LaravelPdf\Drivers\PdfDriver;
 
 $this->app->singleton(PdfDriver::class, function () {
     return new WeasyPrintDriver(config('laravel-pdf.weasyprint', []));

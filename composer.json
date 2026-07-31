@@ -1,12 +1,12 @@
 {
-    "name": "spatie/laravel-pdf",
+    "name": "mavorion/laravel-pdf-legacy",
     "description": "Create PDFs in Laravel apps",
     "keywords": [
         "Spatie",
         "laravel",
         "laravel-pdf"
     ],
-    "homepage": "https://github.com/spatie/laravel-pdf",
+    "homepage": "https://github.com/SandipGhimire/laravel-pdf",
     "license": "MIT",
     "authors": [
         {
@@ -16,46 +16,21 @@
         }
     ],
     "require": {
-        "php": "^8.2",
-        "illuminate/contracts": "^11.0|^12.0|^13.0",
-        "spatie/laravel-package-tools": "^1.16.1",
-        "spatie/temporary-directory": "^2.2.1"
-    },
-    "suggest": {
-        "chrome-php/chrome": "Required for the Chrome PHP driver (^1.0)",
-        "dompdf/dompdf": "Required for the DOMPDF driver (^3.0)",
-        "spatie/browsershot": "Required for the Browsershot driver (^4.0|^5.0)",
-        "tecnickcom/tc-lib-pdf-encrypt": "Required to password-protect PDFs with the default encrypter (^2.5)"
+        "php": "^7.1",
+        "ext-json": "*",
+        "illuminate/contracts": "^5.5",
+        "illuminate/support": "^5.5",
+        "opis/closure": "^3.5",
+        "spatie/browsershot": "^3.26",
+        "spatie/temporary-directory": "^1.1"
     },
     "require-dev": {
-        "ext-imagick": "*",
-        "chrome-php/chrome": "^1.0",
-        "dompdf/dompdf": "^3.0",
-        "larastan/larastan": "^2.7.0|^3.0",
-        "laravel/pint": "^1.13.7",
-        "nunomaduro/collision": "^8.0",
-        "orchestra/testbench": "^9.6|^10.0|^11.0",
-        "pestphp/pest": "^2.30|^3.7|^4.4",
-        "pestphp/pest-plugin-arch": "^2.5|^3.0|^4.0",
-        "pestphp/pest-plugin-laravel": "^2.2|^3.1|^4.1",
-        "phpstan/extension-installer": "^1.3.1",
-        "phpstan/phpstan-deprecation-rules": "^1.1.4|^2.0",
-        "phpstan/phpstan-phpunit": "^1.3.15|^2.0",
-        "pontedilana/php-weasyprint": "^2.4",
-        "spatie/image": "^3.3.2",
-        "spatie/invade": "^2.1",
-        "spatie/laravel-ray": "^1.33",
-        "spatie/pdf-to-image": "^2.2|^3.1",
-        "spatie/pdf-to-text": "^1.52.1",
-        "spatie/pest-expectations": "^1.5",
-        "spatie/pest-plugin-snapshots": "^2.1",
-        "spatie/pixelmatch-php": "^1.0",
-        "tecnickcom/tc-lib-pdf-encrypt": "^2.5",
-        "wnx/sidecar-browsershot": "^2.0"
+        "orchestra/testbench": "~3.5.0",
+        "phpunit/phpunit": "^6.5"
     },
     "autoload": {
         "psr-4": {
-            "Spatie\\LaravelPdf\\": "src/"
+            "Mavorion\\LaravelPdf\\": "src/"
         },
         "files": [
             "src/Support/functions.php"
@@ -63,37 +38,25 @@
     },
     "autoload-dev": {
         "psr-4": {
-            "Spatie\\LaravelPdf\\Tests\\": "tests/"
-        }
+            "Mavorion\\LaravelPdf\\Tests\\": "tests/"
+        },
+        "files": [
+            "tests/functions.php"
+        ]
     },
     "scripts": {
-        "post-autoload-dump": "@composer run prepare",
-        "prepare": "@php vendor/bin/testbench package:discover --ansi",
-        "build": [
-            "@composer run prepare",
-            "@php vendor/bin/testbench workbench:build --ansi"
-        ],
-        "serve": [
-            "Composer\\Config::disableProcessTimeout",
-            "@composer run build",
-            "@php vendor/bin/testbench serve"
-        ],
-        "analyse": "vendor/bin/phpstan analyse",
-        "test": "vendor/bin/pest",
-        "test-coverage": "vendor/bin/pest --coverage",
-        "format": "vendor/bin/pint"
+        "test": "vendor/bin/phpunit"
     },
     "config": {
         "sort-packages": true,
         "allow-plugins": {
-            "pestphp/pest-plugin": true,
-            "phpstan/extension-installer": true
+            "kylekatarnls/update-helper": true
         }
     },
     "extra": {
         "laravel": {
             "providers": [
-                "Spatie\\LaravelPdf\\PdfServiceProvider"
+                "Mavorion\\LaravelPdf\\PdfServiceProvider"
             ],
             "aliases": {
                 "LaravelPdf": "Pdf"

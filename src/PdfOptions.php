@@ -1,28 +1,33 @@
 <?php
 
-namespace Spatie\LaravelPdf;
-
-use Spatie\LaravelPdf\Encryption\PdfEncryption;
+namespace Mavorion\LaravelPdf;
 
 class PdfOptions
 {
-    public ?string $format = null;
+    /** @var string|null */
+    public $format;
 
-    public ?array $paperSize = null;
+    /** @var array|null */
+    public $paperSize;
 
-    public ?array $margins = null;
+    /** @var array|null */
+    public $margins;
 
-    public ?string $orientation = null;
+    /** @var string|null */
+    public $orientation;
 
-    public ?float $scale = null;
+    /** @var float|null */
+    public $scale;
 
-    public ?string $pageRanges = null;
+    /** @var string|null */
+    public $pageRanges;
 
-    public bool $tagged = false;
+    /** @var bool */
+    public $tagged = false;
 
-    public ?PdfEncryption $encryption = null;
+    /** @var string|null */
+    public $waitForReady;
 
-    public ?string $waitForReady = null;
-
-    public ?int $waitForReadyTimeout = null;
+    /** @var int|null */
+    public $waitForReadyTimeout;
 }

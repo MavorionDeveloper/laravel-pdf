@@ -1,83 +1,44 @@
 <?php
 
-namespace Spatie\LaravelPdf;
+namespace Mavorion\LaravelPdf;
 
 use Illuminate\Support\Facades\Blade;
-use Spatie\LaravelPackageTools\Package;
-use Spatie\LaravelPackageTools\PackageServiceProvider;
-use Spatie\LaravelPdf\Caching\DefaultPdfCache;
-use Spatie\LaravelPdf\Caching\PdfCache;
-use Spatie\LaravelPdf\Drivers\BrowsershotDriver;
-use Spatie\LaravelPdf\Drivers\ChromeDriver;
-use Spatie\LaravelPdf\Drivers\CloudflareDriver;
-use Spatie\LaravelPdf\Drivers\DomPdfDriver;
-use Spatie\LaravelPdf\Drivers\GotenbergDriver;
-use Spatie\LaravelPdf\Drivers\PdfDriver;
-use Spatie\LaravelPdf\Drivers\WeasyPrintDriver;
-use Spatie\LaravelPdf\Encryption\DefaultPdfEncrypter;
-use Spatie\LaravelPdf\Encryption\PdfEncrypter;
-use Spatie\LaravelPdf\Exceptions\InvalidDriver;
+use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
+use Mavorion\LaravelPdf\Caching\DefaultPdfCache;
+use Mavorion\LaravelPdf\Caching\PdfCache;
+use Mavorion\LaravelPdf\Drivers\BrowsershotDriver;
+use Mavorion\LaravelPdf\Drivers\PdfDriver;
 
-class PdfServiceProvider extends PackageServiceProvider
+class PdfServiceProvider extends ServiceProvider
 {
-    public function configurePackage(Package $package): void
+    public function register()
     {
-        $package
-            ->name('laravel-pdf')
-            ->hasConfigFile('laravel-pdf');
-    }
+        $this->mergeConfigFrom(__DIR__.'/../config/laravel-pdf.php', 'laravel-pdf');
 
-    public function registeringPackage(): void
-    {
         $this->app->singleton('laravel-pdf.driver.browsershot', function () {
             return new BrowsershotDriver(config('laravel-pdf.browsershot', []));
         });
 
-        $this->app->singleton('laravel-pdf.driver.cloudflare', function () {
-            return new CloudflareDriver(config('laravel-pdf.cloudflare', []));
-        });
-
-        $this->app->singleton('laravel-pdf.driver.dompdf', function () {
-            return new DomPdfDriver(config('laravel-pdf.dompdf', []));
-        });
-
-        $this->app->singleton('laravel-pdf.driver.weasyprint', function () {
-            return new WeasyPrintDriver(config('laravel-pdf.weasyprint', []));
-        });
-
-        $this->app->singleton('laravel-pdf.driver.gotenberg', function () {
-            return new GotenbergDriver(config('laravel-pdf.gotenberg', []));
-        });
-
-        $this->app->singleton('laravel-pdf.driver.chrome', function () {
-            return new ChromeDriver(config('laravel-pdf.chrome', []));
-        });
-
         $this->app->singleton(PdfDriver::class, function () {
-            $driverName = config('laravel-pdf.driver', 'browsershot');
-
-            return match ($driverName) {
-                'browsershot' => app('laravel-pdf.driver.browsershot'),
-                'cloudflare' => app('laravel-pdf.driver.cloudflare'),
-                'dompdf' => app('laravel-pdf.driver.dompdf'),
-                'gotenberg' => app('laravel-pdf.driver.gotenberg'),
-                'weasyprint' => app('laravel-pdf.driver.weasyprint'),
-                'chrome' => app('laravel-pdf.driver.chrome'),
-                default => throw InvalidDriver::unknown($driverName),
-            };
-        });
-
-        $this->app->bind(PdfEncrypter::class, function () {
-            return app(config('laravel-pdf.encrypter', DefaultPdfEncrypter::class));
+            return $this->app->make('laravel-pdf.driver.browsershot');
         });
 
         $this->app->bind(PdfCache::class, function () {
-            return app(config('laravel-pdf.cache.class', DefaultPdfCache::class));
+            return $this->app->make(config('laravel-pdf.cache.class', DefaultPdfCache::class));
         });
+
+        $this->app->singleton(PdfFactory::class);
     }
 
-    public function bootingPackage()
+    public function boot()
     {
+        if ($this->app->runningInConsole()) {
+            $this->publishes([
+                __DIR__.'/../config/laravel-pdf.php' => config_path('laravel-pdf.php'),
+            ], 'laravel-pdf-config');
+        }
+
         Blade::directive('pageBreak', function () {
             return "<?php echo '<div style=\"page-break-after: always;\"></div>'; ?>";
         });
@@ -92,22 +53,20 @@ class PdfServiceProvider extends PackageServiceProvider
 
         Blade::directive('inlinedImage', function ($url) {
             return "<?php
-                \$url = \Illuminate\Support\Str::of($url)->trim(\"'\")->trim('\"')->value();
+                \$url = trim(trim({$url}), \"'\\\"\");
 
-                if (! \Illuminate\Support\Str::of(\$url)->isUrl()) {
-                    try {
-                        \$content = file_get_contents(\$url);
-                    } catch(\Exception \$exception) {
-                        throw \Spatie\LaravelPdf\Exceptions\CouldNotLoadImage::notFound(\$exception->getMessage());
+                if (! \Illuminate\Support\Str::startsWith(\$url, ['http://', 'https://'])) {
+                    \$content = @file_get_contents(\$url);
+
+                    if (\$content === false) {
+                        throw \Mavorion\LaravelPdf\Exceptions\CouldNotLoadImage::notFound(\$url);
                     }
                 } else {
-                    \$response = \Illuminate\Support\Facades\Http::get(\$url);
+                    \$content = @file_get_contents(\$url);
 
-                    if (! \$response->successful()) {
-                        throw \Spatie\LaravelPdf\Exceptions\CouldNotLoadImage::fetchFailed(\$response->toException());
+                    if (\$content === false) {
+                        throw \Mavorion\LaravelPdf\Exceptions\CouldNotLoadImage::fetchFailed(\$url);
                     }
-
-                    \$content = \$response->body();
                 }
 
                 \$mime = (new finfo(FILEINFO_MIME_TYPE))->buffer(\$content) ?: 'image/png';

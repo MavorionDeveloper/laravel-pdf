@@ -1,6 +1,6 @@
 <?php
 
-namespace Spatie\LaravelPdf\Exceptions;
+namespace Mavorion\LaravelPdf\Exceptions;
 
 use Exception;
 

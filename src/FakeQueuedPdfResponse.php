@@ -1,6 +1,6 @@
 <?php
 
-namespace Spatie\LaravelPdf;
+namespace Mavorion\LaravelPdf;
 
 use Closure;
 
@@ -11,17 +11,26 @@ class FakeQueuedPdfResponse extends QueuedPdfResponse
         // No-op: skip parent constructor since we don't need a real PendingDispatch
     }
 
-    public function then(Closure $callback): static
+    /**
+     * @return $this
+     */
+    public function then(Closure $callback)
     {
         return $this;
     }
 
-    public function catch(Closure $callback): static
+    /**
+     * @return $this
+     */
+    public function catch(Closure $callback)
     {
         return $this;
     }
 
-    public function __call(string $method, array $parameters): static
+    /**
+     * @return $this
+     */
+    public function __call($method, array $parameters)
     {
         return $this;
     }

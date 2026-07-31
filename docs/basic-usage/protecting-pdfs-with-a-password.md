@@ -14,7 +14,7 @@ composer require tecnickcom/tc-lib-pdf-encrypt
 Pass a user password to require it before the document can be opened.
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Facades\Pdf;
 
 Pdf::view('pdf.invoice', ['invoice' => $invoice])
     ->encrypt(userPassword: 'open-sesame')
@@ -28,8 +28,8 @@ You can also set an owner password and restrict what readers may do with the doc
 Permissions are passed as a list of `Permission` cases. Only the permissions you pass are granted. When you do not pass any permissions, every permission is granted and the password only controls opening the document.
 
 ```php
-use Spatie\LaravelPdf\Enums\Permission;
-use Spatie\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Enums\Permission;
+use Mavorion\LaravelPdf\Facades\Pdf;
 
 Pdf::view('pdf.invoice', ['invoice' => $invoice])
     ->encrypt(
@@ -55,7 +55,7 @@ Encryption is applied as a post-processing step, so it works with any driver tha
 You can decrypt a protected PDF with the `decrypt` method on the facade. It accepts either a path to a PDF file or the raw PDF contents, together with the user or owner password, and returns the decrypted PDF.
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Facades\Pdf;
 
 // Pass a path...
 $decrypted = Pdf::decrypt('/some/directory/invoice.pdf', 'open-sesame');
@@ -64,11 +64,11 @@ $decrypted = Pdf::decrypt('/some/directory/invoice.pdf', 'open-sesame');
 $decrypted = Pdf::decrypt($contents, 'open-sesame');
 ```
 
-When the password is incorrect, a `Spatie\LaravelPdf\Exceptions\CouldNotDecryptPdf` exception is thrown, so you can catch it to handle a wrong password.
+When the password is incorrect, a `Mavorion\LaravelPdf\Exceptions\CouldNotDecryptPdf` exception is thrown, so you can catch it to handle a wrong password.
 
 ```php
-use Spatie\LaravelPdf\Exceptions\CouldNotDecryptPdf;
-use Spatie\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Exceptions\CouldNotDecryptPdf;
+use Mavorion\LaravelPdf\Facades\Pdf;
 
 try {
     $decrypted = Pdf::decrypt('/some/directory/invoice.pdf', $password);
@@ -79,7 +79,7 @@ try {
 
 ## Using a custom encrypter
 
-The default encrypter handles AES-256 protection. If you want to use a different strategy (for example a `qpdf` binary or a commercial library), implement the `Spatie\LaravelPdf\Encryption\PdfEncrypter` contract and point the `encrypter` config key to your class.
+The default encrypter handles AES-256 protection. If you want to use a different strategy (for example a `qpdf` binary or a commercial library), implement the `Mavorion\LaravelPdf\Encryption\PdfEncrypter` contract and point the `encrypter` config key to your class.
 
 ```php
 // config/laravel-pdf.php
@@ -90,8 +90,8 @@ The default encrypter handles AES-256 protection. If you want to use a different
 ```php
 namespace App\Pdf;
 
-use Spatie\LaravelPdf\Encryption\PdfEncrypter;
-use Spatie\LaravelPdf\Encryption\PdfEncryption;
+use Mavorion\LaravelPdf\Encryption\PdfEncrypter;
+use Mavorion\LaravelPdf\Encryption\PdfEncryption;
 
 class MyEncrypter implements PdfEncrypter
 {

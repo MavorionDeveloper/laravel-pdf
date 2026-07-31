@@ -32,7 +32,7 @@ LARAVEL_PDF_CHROME_BINARY=/usr/bin/google-chrome-stable
 That's it. Your existing PDF code will now use the Chrome driver:
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Facades\Pdf;
 
 Pdf::view('pdfs.invoice', ['invoice' => $invoice])
     ->format('a4')
@@ -83,7 +83,7 @@ The Chrome driver accepts these configuration options in `config/laravel-pdf.php
 If you want to use another driver as your default but switch to Chrome for specific PDFs, use the `driver` method:
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Facades\Pdf;
 
 Pdf::view('pdfs.invoice', ['invoice' => $invoice])
     ->driver('chrome')

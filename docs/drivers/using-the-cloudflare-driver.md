@@ -26,7 +26,7 @@ CLOUDFLARE_ACCOUNT_ID=your-account-id
 That's it. Your existing PDF code will now use Cloudflare for generation:
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Facades\Pdf;
 
 // This will use Cloudflare — no code changes needed
 Pdf::view('pdfs.invoice', ['invoice' => $invoice])
@@ -50,7 +50,7 @@ The Cloudflare driver supports the following PDF options:
 If you want to use Browsershot as your default driver but switch to Cloudflare for specific PDFs, you can use the `driver` method:
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Facades\Pdf;
 
 Pdf::view('pdfs.invoice', ['invoice' => $invoice])
     ->driver('cloudflare')

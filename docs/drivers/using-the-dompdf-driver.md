@@ -26,7 +26,7 @@ LARAVEL_PDF_DRIVER=dompdf
 That's it. Your existing PDF code will now use DOMPDF for generation:
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Facades\Pdf;
 
 Pdf::view('pdfs.invoice', ['invoice' => $invoice])
     ->format('a4')
@@ -63,7 +63,7 @@ The DOMPDF driver accepts these configuration options in `config/laravel-pdf.php
 If you want to use another driver as your default but switch to DOMPDF for specific PDFs, use the `driver` method:
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Facades\Pdf;
 
 Pdf::view('pdfs.invoice', ['invoice' => $invoice])
     ->driver('dompdf')

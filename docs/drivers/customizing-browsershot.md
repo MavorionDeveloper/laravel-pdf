@@ -16,7 +16,7 @@ You can customize the Browsershot instance for individual PDFs by calling the `w
 Here's an example of how you can call Browsershot's `scale` method:
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Facades\Pdf;
 use Spatie\Browsershot\Browsershot;
 
 Pdf::view('test')

@@ -1,205 +1,174 @@
 <?php
 
-use Illuminate\Support\Facades\Config;
+namespace Mavorion\LaravelPdf\Tests\Unit;
+
 use Illuminate\Support\Facades\Storage;
-use Spatie\LaravelPdf\Drivers\PdfDriver;
-use Spatie\LaravelPdf\Jobs\GeneratePdfJob;
-use Spatie\LaravelPdf\PdfMetadata;
-use Spatie\LaravelPdf\PdfOptions;
+use RuntimeException;
+use Mavorion\LaravelPdf\Drivers\PdfDriver;
+use Mavorion\LaravelPdf\Jobs\GeneratePdfJob;
+use Mavorion\LaravelPdf\PdfMetadata;
+use Mavorion\LaravelPdf\PdfOptions;
+use Mavorion\LaravelPdf\Tests\TestCase;
+use Mavorion\LaravelPdf\Tests\TestSupport\FakeDriver;
+use Throwable;
 
-beforeEach(function () {
-    Config::set('laravel-pdf.driver', 'dompdf');
-    Config::set('laravel-pdf.dompdf', []);
+class GeneratePdfJobTest extends TestCase
+{
+    /** @var FakeDriver */
+    protected $driver;
 
-    app()->forgetInstance(PdfDriver::class);
-    app()->forgetInstance('laravel-pdf.driver.dompdf');
-});
+    protected function setUp()
+    {
+        parent::setUp();
 
-it('saves a pdf to a local path', function () {
-    $path = getTempPath('queued-local.pdf');
+        $this->driver = new FakeDriver;
 
-    $job = new GeneratePdfJob(
-        html: '<h1>Hello from job</h1>',
-        headerHtml: null,
-        footerHtml: null,
-        options: new PdfOptions,
-        path: $path,
-        driverName: 'dompdf',
-    );
+        app()->instance(PdfDriver::class, $this->driver);
+    }
 
-    $job->handle();
+    public function test_it_saves_a_pdf_to_a_local_path()
+    {
+        $path = getTempPath('queued-local.pdf');
 
-    expect(file_exists($path))->toBeTrue();
-    expect(file_get_contents($path))->toStartWith('%PDF');
-});
+        $job = new GeneratePdfJob('<h1>Hello from job</h1>', null, null, new PdfOptions, $path);
 
-it('saves a pdf to a disk', function () {
-    Storage::fake('testing');
+        $job->handle();
 
-    $job = new GeneratePdfJob(
-        html: '<h1>Hello from disk job</h1>',
-        headerHtml: null,
-        footerHtml: null,
-        options: new PdfOptions,
-        path: 'invoices/test.pdf',
-        diskName: 'testing',
-        driverName: 'dompdf',
-    );
+        $this->assertFileExists($path);
+        $this->assertSame($this->driver->content, file_get_contents($path));
+        $this->assertSame(0, $this->driver->generateCount);
+        $this->assertSame(1, $this->driver->saveCount);
+    }
 
-    $job->handle();
+    public function test_it_saves_a_pdf_to_a_disk()
+    {
+        Storage::fake('testing');
 
-    Storage::disk('testing')->assertExists('invoices/test.pdf');
-});
+        $job = new GeneratePdfJob('<h1>Hello from disk job</h1>', null, null, new PdfOptions, 'invoices/test.pdf', 'testing');
 
-it('resolves the correct driver by name', function () {
-    $path = getTempPath('queued-driver.pdf');
+        $job->handle();
 
-    $job = new GeneratePdfJob(
-        html: '<h1>Driver test</h1>',
-        headerHtml: null,
-        footerHtml: null,
-        options: new PdfOptions,
-        path: $path,
-        driverName: 'dompdf',
-    );
+        Storage::disk('testing')->assertExists('invoices/test.pdf');
+    }
 
-    $job->handle();
+    public function test_it_invokes_then_callback_on_success()
+    {
+        $path = getTempPath('queued-then.pdf');
+        $callbackPath = null;
 
-    expect(file_exists($path))->toBeTrue();
-    expect(file_get_contents($path))->toStartWith('%PDF');
-});
+        $job = new GeneratePdfJob('<h1>Then test</h1>', null, null, new PdfOptions, $path);
 
-it('invokes then callback on success', function () {
-    $path = getTempPath('queued-then.pdf');
-    $callbackPath = null;
+        $job->then(function ($path) use (&$callbackPath) {
+            $callbackPath = $path;
+        });
 
-    $job = new GeneratePdfJob(
-        html: '<h1>Then test</h1>',
-        headerHtml: null,
-        footerHtml: null,
-        options: new PdfOptions,
-        path: $path,
-        driverName: 'dompdf',
-    );
+        $job->handle();
 
-    $job->then(function (string $path) use (&$callbackPath) {
-        $callbackPath = $path;
-    });
+        $this->assertSame($path, $callbackPath);
+    }
 
-    $job->handle();
+    public function test_it_passes_disk_name_to_then_callback()
+    {
+        Storage::fake('testing');
 
-    expect($callbackPath)->toBe($path);
-});
+        $callbackDisk = null;
 
-it('passes disk name to then callback', function () {
-    Storage::fake('testing');
+        $job = new GeneratePdfJob('<h1>Disk callback test</h1>', null, null, new PdfOptions, 'invoices/test.pdf', 'testing');
 
-    $callbackDisk = null;
+        $job->then(function ($path, $diskName) use (&$callbackDisk) {
+            $callbackDisk = $diskName;
+        });
 
-    $job = new GeneratePdfJob(
-        html: '<h1>Disk callback test</h1>',
-        headerHtml: null,
-        footerHtml: null,
-        options: new PdfOptions,
-        path: 'invoices/test.pdf',
-        diskName: 'testing',
-        driverName: 'dompdf',
-    );
+        $job->handle();
 
-    $job->then(function (string $path, ?string $diskName) use (&$callbackDisk) {
-        $callbackDisk = $diskName;
-    });
+        $this->assertSame('testing', $callbackDisk);
+    }
 
-    $job->handle();
+    public function test_it_passes_null_disk_name_to_then_callback_for_local_saves()
+    {
+        $path = getTempPath('queued-local-disk.pdf');
+        $callbackDisk = 'not-null';
 
-    expect($callbackDisk)->toBe('testing');
-});
+        $job = new GeneratePdfJob('<h1>Local callback test</h1>', null, null, new PdfOptions, $path);
 
-it('passes null disk name to then callback for local saves', function () {
-    $path = getTempPath('queued-local-disk.pdf');
-    $callbackDisk = 'not-null';
+        $job->then(function ($path, $diskName) use (&$callbackDisk) {
+            $callbackDisk = $diskName;
+        });
 
-    $job = new GeneratePdfJob(
-        html: '<h1>Local callback test</h1>',
-        headerHtml: null,
-        footerHtml: null,
-        options: new PdfOptions,
-        path: $path,
-        driverName: 'dompdf',
-    );
+        $job->handle();
 
-    $job->then(function (string $path, ?string $diskName) use (&$callbackDisk) {
-        $callbackDisk = $diskName;
-    });
+        $this->assertNull($callbackDisk);
+    }
 
-    $job->handle();
+    public function test_it_saves_a_pdf_with_metadata_to_a_local_path()
+    {
+        $this->driver = new FakeDriver($this->buildMinimalPdf());
+        app()->instance(PdfDriver::class, $this->driver);
 
-    expect($callbackDisk)->toBeNull();
-});
+        $path = getTempPath('queued-metadata.pdf');
 
-it('saves a pdf with metadata to a local path', function () {
-    $path = getTempPath('queued-metadata.pdf');
+        $job = new GeneratePdfJob(
+            '<h1>Hello with metadata</h1>',
+            null,
+            null,
+            new PdfOptions,
+            $path,
+            null,
+            'private',
+            null,
+            new PdfMetadata('Queued Invoice', 'Acme Corp')
+        );
 
-    $job = new GeneratePdfJob(
-        html: '<h1>Hello with metadata</h1>',
-        headerHtml: null,
-        footerHtml: null,
-        options: new PdfOptions,
-        path: $path,
-        driverName: 'dompdf',
-        metadata: new PdfMetadata(title: 'Queued Invoice', author: 'Acme Corp'),
-    );
+        $job->handle();
 
-    $job->handle();
+        $this->assertFileExists($path);
+        $this->assertSame(1, $this->driver->generateCount);
 
-    expect(file_exists($path))->toBeTrue();
+        $content = file_get_contents($path);
+        $this->assertContains('/Title (Queued Invoice)', $content);
+        $this->assertContains('/Author (Acme Corp)', $content);
+    }
 
-    $content = file_get_contents($path);
-    expect($content)->toStartWith('%PDF');
-    expect($content)->toContain('/Title (Queued Invoice)');
-    expect($content)->toContain('/Author (Acme Corp)');
-});
+    protected function buildMinimalPdf()
+    {
+        $header = "%PDF-1.4\n";
+        $pos = strlen($header);
 
-it('saves a pdf with metadata to a disk', function () {
-    Storage::fake('testing');
+        $obj1 = "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n";
+        $pos += strlen($obj1);
 
-    $job = new GeneratePdfJob(
-        html: '<h1>Disk metadata test</h1>',
-        headerHtml: null,
-        footerHtml: null,
-        options: new PdfOptions,
-        path: 'invoices/meta.pdf',
-        diskName: 'testing',
-        driverName: 'dompdf',
-        metadata: new PdfMetadata(title: 'Disk Invoice'),
-    );
+        $obj2 = "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n";
+        $pos += strlen($obj2);
 
-    $job->handle();
+        $offset3 = $pos;
+        $obj3 = "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>\nendobj\n";
+        $pos += strlen($obj3);
 
-    Storage::disk('testing')->assertExists('invoices/meta.pdf');
+        $xrefOffset = $pos;
+        $xref = "xref\n0 4\n0000000000 65535 f \n";
+        $xref .= sprintf("%010d 00000 n \n", strlen($header));
+        $xref .= sprintf("%010d 00000 n \n", strlen($header.$obj1));
+        $xref .= sprintf("%010d 00000 n \n", $offset3);
 
-    $content = Storage::disk('testing')->get('invoices/meta.pdf');
-    expect($content)->toContain('/Title (Disk Invoice)');
-});
+        $trailer = "trailer\n<< /Size 4 /Root 1 0 R >>\n";
+        $startxref = "startxref\n{$xrefOffset}\n%%EOF\n";
 
-it('invokes catch callback on failure', function () {
-    $caughtException = null;
+        return $header.$obj1.$obj2.$obj3.$xref.$trailer.$startxref;
+    }
 
-    $job = new GeneratePdfJob(
-        html: '<h1>Catch test</h1>',
-        headerHtml: null,
-        footerHtml: null,
-        options: new PdfOptions,
-        path: '/nonexistent/directory/test.pdf',
-        driverName: 'dompdf',
-    );
+    public function test_it_invokes_catch_callback_on_failure()
+    {
+        $caughtException = null;
 
-    $job->catch(function (Throwable $e) use (&$caughtException) {
-        $caughtException = $e;
-    });
+        $job = new GeneratePdfJob('<h1>Catch test</h1>', null, null, new PdfOptions, '/nonexistent/directory/test.pdf');
 
-    $job->failed(new RuntimeException('Test failure'));
+        $job->catch(function (Throwable $e) use (&$caughtException) {
+            $caughtException = $e;
+        });
 
-    expect($caughtException)->toBeInstanceOf(RuntimeException::class);
-    expect($caughtException->getMessage())->toBe('Test failure');
-});
+        $job->failed(new RuntimeException('Test failure'));
+
+        $this->assertInstanceOf(RuntimeException::class, $caughtException);
+        $this->assertSame('Test failure', $caughtException->getMessage());
+    }
+}

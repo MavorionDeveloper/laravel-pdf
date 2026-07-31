@@ -1,19 +1,47 @@
 <?php
 
-namespace Spatie\LaravelPdf;
+namespace Mavorion\LaravelPdf;
 
 class PdfMetadata
 {
-    public function __construct(
-        public ?string $title = null,
-        public ?string $author = null,
-        public ?string $subject = null,
-        public ?string $keywords = null,
-        public ?string $creator = null,
-        public ?string $creationDate = null,
-    ) {}
+    /** @var string|null */
+    public $title;
 
-    public function isEmpty(): bool
+    /** @var string|null */
+    public $author;
+
+    /** @var string|null */
+    public $subject;
+
+    /** @var string|null */
+    public $keywords;
+
+    /** @var string|null */
+    public $creator;
+
+    /** @var string|null */
+    public $creationDate;
+
+    public function __construct(
+        $title = null,
+        $author = null,
+        $subject = null,
+        $keywords = null,
+        $creator = null,
+        $creationDate = null
+    ) {
+        $this->title = $title;
+        $this->author = $author;
+        $this->subject = $subject;
+        $this->keywords = $keywords;
+        $this->creator = $creator;
+        $this->creationDate = $creationDate;
+    }
+
+    /**
+     * @return bool
+     */
+    public function isEmpty()
     {
         return $this->title === null
             && $this->author === null

@@ -8,7 +8,7 @@ PDF generation can be slow, especially with the Browsershot, Cloudflare and Chro
 ## Basic usage
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Facades\Pdf;
 
 Pdf::view('pdfs.invoice', ['invoice' => $invoice])
     ->format('a4')
@@ -86,7 +86,7 @@ Your custom class should extend the default job:
 ```php
 namespace App\Jobs;
 
-use Spatie\LaravelPdf\Jobs\GeneratePdfJob as BaseJob;
+use Mavorion\LaravelPdf\Jobs\GeneratePdfJob as BaseJob;
 
 class GeneratePdfJob extends BaseJob
 {
@@ -109,8 +109,8 @@ This lets you set defaults like retry attempts, timeouts, or a default queue for
 When using `Pdf::fake()`, you can assert that PDFs were queued:
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
-use Spatie\LaravelPdf\PdfBuilder;
+use Mavorion\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\PdfBuilder;
 
 Pdf::fake();
 

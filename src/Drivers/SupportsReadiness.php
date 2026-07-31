@@ -1,6 +1,6 @@
 <?php
 
-namespace Spatie\LaravelPdf\Drivers;
+namespace Mavorion\LaravelPdf\Drivers;
 
 /**
  * Marker interface for drivers that can wait for an explicit readiness

@@ -1,11 +1,11 @@
 <?php
 
-namespace Spatie\LaravelPdf\Enums;
+namespace Mavorion\LaravelPdf\Enums;
 
-enum Unit: string
+class Unit
 {
-    case Pixel = 'px';
-    case Inch = 'in';
-    case Centimeter = 'cm';
-    case Millimeter = 'mm';
+    const Pixel = 'px';
+    const Inch = 'in';
+    const Centimeter = 'cm';
+    const Millimeter = 'mm';
 }

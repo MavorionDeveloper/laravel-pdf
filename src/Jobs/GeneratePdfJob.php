@@ -1,6 +1,6 @@
 <?php
 
-namespace Spatie\LaravelPdf\Jobs;
+namespace Mavorion\LaravelPdf\Jobs;
 
 use Closure;
 use Illuminate\Bus\Queueable;
@@ -9,13 +9,11 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Storage;
-use Laravel\SerializableClosure\SerializableClosure;
-use Spatie\LaravelPdf\Drivers\PdfDriver;
-use Spatie\LaravelPdf\PdfMetadata;
-use Spatie\LaravelPdf\PdfMetadataWriter;
-use Spatie\LaravelPdf\PdfOptions;
-use Spatie\LaravelPdf\PostProcessing\EncryptPdf;
-use Spatie\LaravelPdf\PostProcessing\PdfPostProcessor;
+use Opis\Closure\SerializableClosure;
+use Mavorion\LaravelPdf\Drivers\PdfDriver;
+use Mavorion\LaravelPdf\PdfMetadata;
+use Mavorion\LaravelPdf\PdfMetadataWriter;
+use Mavorion\LaravelPdf\PdfOptions;
 use Spatie\TemporaryDirectory\TemporaryDirectory;
 use Throwable;
 
@@ -26,50 +24,93 @@ class GeneratePdfJob implements ShouldQueue
     use Queueable;
     use SerializesModels;
 
-    /** @var SerializableClosure[] */
-    protected array $thenCallbacks = [];
+    /** @var string */
+    public $html;
+
+    /** @var string|null */
+    public $headerHtml;
+
+    /** @var string|null */
+    public $footerHtml;
+
+    /** @var PdfOptions */
+    public $options;
+
+    /** @var string */
+    public $path;
+
+    /** @var string|null */
+    public $diskName;
+
+    /** @var string */
+    public $visibility = 'private';
+
+    /** @var string|null */
+    public $driverName;
+
+    /** @var PdfMetadata|null */
+    public $metadata;
 
     /** @var SerializableClosure[] */
-    protected array $catchCallbacks = [];
+    protected $thenCallbacks = [];
+
+    /** @var SerializableClosure[] */
+    protected $catchCallbacks = [];
 
     public function __construct(
-        public string $html,
-        public ?string $headerHtml,
-        public ?string $footerHtml,
-        public PdfOptions $options,
-        public string $path,
-        public ?string $diskName = null,
-        public string $visibility = 'private',
-        public ?string $driverName = null,
-        public ?PdfMetadata $metadata = null,
-    ) {}
+        $html,
+        $headerHtml,
+        $footerHtml,
+        PdfOptions $options,
+        $path,
+        $diskName = null,
+        $visibility = 'private',
+        $driverName = null,
+        PdfMetadata $metadata = null
+    ) {
+        $this->html = $html;
+        $this->headerHtml = $headerHtml;
+        $this->footerHtml = $footerHtml;
+        $this->options = $options;
+        $this->path = $path;
+        $this->diskName = $diskName;
+        $this->visibility = $visibility;
+        $this->driverName = $driverName;
+        $this->metadata = $metadata;
+    }
 
-    public function then(Closure $callback): self
+    /**
+     * @return $this
+     */
+    public function then(Closure $callback)
     {
         $this->thenCallbacks[] = new SerializableClosure($callback);
 
         return $this;
     }
 
-    public function catch(Closure $callback): self
+    /**
+     * @return $this
+     */
+    public function catch(Closure $callback)
     {
         $this->catchCallbacks[] = new SerializableClosure($callback);
 
         return $this;
     }
 
-    public function handle(): void
+    public function handle()
     {
         $driver = $this->resolveDriver();
 
         $this->generatePdf($driver);
 
         foreach ($this->thenCallbacks as $callback) {
-            ($callback->getClosure())($this->path, $this->diskName);
+            call_user_func($callback->getClosure(), $this->path, $this->diskName);
         }
     }
 
-    protected function generatePdf(PdfDriver $driver): void
+    protected function generatePdf(PdfDriver $driver)
     {
         if ($this->diskName) {
             $this->saveOnDisk($driver);
@@ -77,15 +118,15 @@ class GeneratePdfJob implements ShouldQueue
             return;
         }
 
-        if ($this->hasPostProcessors()) {
+        if ($this->hasMetadata()) {
             $content = $driver->generatePdf(
                 $this->html,
                 $this->headerHtml,
                 $this->footerHtml,
-                $this->options,
+                $this->options
             );
 
-            $content = $this->applyPostProcessors($content);
+            $content = $this->applyMetadata($content);
 
             file_put_contents($this->path, $content);
 
@@ -97,18 +138,21 @@ class GeneratePdfJob implements ShouldQueue
             $this->headerHtml,
             $this->footerHtml,
             $this->options,
-            $this->path,
+            $this->path
         );
     }
 
-    public function failed(Throwable $exception): void
+    public function failed(Throwable $exception)
     {
         foreach ($this->catchCallbacks as $callback) {
-            ($callback->getClosure())($exception);
+            call_user_func($callback->getClosure(), $exception);
         }
     }
 
-    protected function resolveDriver(): PdfDriver
+    /**
+     * @return PdfDriver
+     */
+    protected function resolveDriver()
     {
         if ($this->driverName) {
             return app("laravel-pdf.driver.{$this->driverName}");
@@ -117,7 +161,7 @@ class GeneratePdfJob implements ShouldQueue
         return app(PdfDriver::class);
     }
 
-    protected function saveOnDisk(PdfDriver $driver): void
+    protected function saveOnDisk(PdfDriver $driver)
     {
         $fileName = pathinfo($this->path, PATHINFO_BASENAME);
 
@@ -128,50 +172,35 @@ class GeneratePdfJob implements ShouldQueue
             $this->headerHtml,
             $this->footerHtml,
             $this->options,
-            $temporaryDirectory->path($fileName),
+            $temporaryDirectory->path($fileName)
         );
 
         $content = file_get_contents($temporaryDirectory->path($fileName));
 
         $temporaryDirectory->delete();
 
-        $content = $this->applyPostProcessors($content);
+        $content = $this->applyMetadata($content);
 
         Storage::disk($this->diskName)->put($this->path, $content, $this->visibility);
     }
 
-    protected function applyPostProcessors(string $pdfContent): string
+    /**
+     * @return string
+     */
+    protected function applyMetadata($pdfContent)
     {
         if ($this->hasMetadata()) {
             $pdfContent = PdfMetadataWriter::write($pdfContent, $this->metadata);
         }
 
-        foreach ($this->postProcessors() as $postProcessor) {
-            $pdfContent = $postProcessor->process($pdfContent);
-        }
-
         return $pdfContent;
     }
 
-    protected function hasMetadata(): bool
+    /**
+     * @return bool
+     */
+    protected function hasMetadata()
     {
         return $this->metadata !== null && ! $this->metadata->isEmpty();
-    }
-
-    protected function hasPostProcessors(): bool
-    {
-        return $this->hasMetadata() || $this->options->encryption !== null;
-    }
-
-    /**
-     * @return array<int, PdfPostProcessor>
-     */
-    protected function postProcessors(): array
-    {
-        if ($this->options->encryption === null) {
-            return [];
-        }
-
-        return [new EncryptPdf($this->options->encryption)];
     }
 }

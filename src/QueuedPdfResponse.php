@@ -1,35 +1,51 @@
 <?php
 
-namespace Spatie\LaravelPdf;
+namespace Mavorion\LaravelPdf;
 
 use Closure;
 use Illuminate\Foundation\Bus\PendingDispatch;
-use Spatie\LaravelPdf\Jobs\GeneratePdfJob;
+use Mavorion\LaravelPdf\Jobs\GeneratePdfJob;
 
 class QueuedPdfResponse
 {
-    public function __construct(
-        protected PendingDispatch $dispatch,
-        protected GeneratePdfJob $job,
-    ) {}
+    /** @var PendingDispatch */
+    protected $dispatch;
 
-    public function then(Closure $callback): static
+    /** @var GeneratePdfJob */
+    protected $job;
+
+    public function __construct(PendingDispatch $dispatch, GeneratePdfJob $job)
+    {
+        $this->dispatch = $dispatch;
+        $this->job = $job;
+    }
+
+    /**
+     * @return $this
+     */
+    public function then(Closure $callback)
     {
         $this->job->then($callback);
 
         return $this;
     }
 
-    public function catch(Closure $callback): static
+    /**
+     * @return $this
+     */
+    public function catch(Closure $callback)
     {
         $this->job->catch($callback);
 
         return $this;
     }
 
-    public function __call(string $method, array $parameters): static
+    /**
+     * @return $this
+     */
+    public function __call($method, array $parameters)
     {
-        $this->dispatch->{$method}(...$parameters);
+        call_user_func_array([$this->dispatch, $method], $parameters);
 
         return $this;
     }

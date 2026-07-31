@@ -1,9 +1,9 @@
 <?php
 
-namespace Spatie\LaravelPdf\Support;
+namespace Mavorion\LaravelPdf\Support;
 
-use Spatie\LaravelPdf\Facades\Pdf;
-use Spatie\LaravelPdf\PdfBuilder;
+use Mavorion\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\PdfBuilder;
 
 function pdf(string $viewPath = '', array $data = []): PdfBuilder
 {

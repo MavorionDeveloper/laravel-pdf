@@ -9,7 +9,7 @@ Here's an example of a notification that attaches a generated invoice PDF.
 
 ```php
 use Illuminate\Notifications\Messages\MailMessage;
-use Spatie\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Facades\Pdf;
 
 public function toMail(object $notifiable): MailMessage
 {
@@ -29,7 +29,7 @@ You can also use it in a mailable.
 
 ```php
 use Illuminate\Mail\Mailable;
-use Spatie\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Facades\Pdf;
 
 class InvoiceMail extends Mailable
 {

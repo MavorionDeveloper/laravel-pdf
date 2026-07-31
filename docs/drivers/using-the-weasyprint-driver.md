@@ -26,7 +26,7 @@ LARAVEL_PDF_DRIVER=weasyprint
 That's it. Your existing PDF code will now use WeasyPrint for generation:
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Facades\Pdf;
 
 Pdf::view('pdfs.invoice', ['invoice' => $invoice])
     ->format('a4')
@@ -63,7 +63,7 @@ The WeasyPrint driver accepts these configuration options in `config/laravel-pdf
 If you want to use another driver as your default but switch to WeasyPrint for specific PDFs, use the `driver` method:
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Facades\Pdf;
 
 Pdf::view('pdfs.invoice', ['invoice' => $invoice])
     ->driver('weasyprint')

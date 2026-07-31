@@ -1,25 +1,24 @@
 <?php
 
-namespace Spatie\LaravelPdf;
+namespace Mavorion\LaravelPdf;
 
 use Closure;
 use Illuminate\Http\Response;
 use Illuminate\Support\Arr;
 use PHPUnit\Framework\Assert;
-use Spatie\Browsershot\Browsershot;
 
 class FakePdfBuilder extends PdfBuilder
 {
-    /** @var array<int, PdfBuilder> */
-    protected array $respondedWithPdf = [];
+    /** @var array */
+    protected $respondedWithPdf = [];
 
-    /** @var array<int, PdfBuilder> */
-    protected array $savedPdfs = [];
+    /** @var array */
+    protected $savedPdfs = [];
 
-    /** @var array<int, array{pdf: PdfBuilder, path: string}> */
-    protected array $queuedPdfs = [];
+    /** @var array */
+    protected $queuedPdfs = [];
 
-    public function save(string $path): self
+    public function save($path)
     {
         $this->getHtml();
 
@@ -31,14 +30,18 @@ class FakePdfBuilder extends PdfBuilder
         return $this;
     }
 
-    public function toResponse($request): Response
+    /**
+     * @param  \Illuminate\Http\Request  $request
+     * @return Response
+     */
+    public function toResponse($request)
     {
         $this->respondedWithPdf[] = clone $this;
 
         return new Response;
     }
 
-    public function assertViewIs(string $viewName): void
+    public function assertViewIs($viewName)
     {
         foreach ($this->savedPdfs as $savedPdf) {
             if ($savedPdf['pdf']->viewName === $viewName) {
@@ -51,7 +54,7 @@ class FakePdfBuilder extends PdfBuilder
         Assert::fail("Did not save a PDF that uses view `{$viewName}`");
     }
 
-    public function assertViewHas(string $key, $value = null): void
+    public function assertViewHas($key, $value = null)
     {
         if ($value === null) {
             foreach ($this->savedPdfs as $savedPdf) {
@@ -80,7 +83,10 @@ class FakePdfBuilder extends PdfBuilder
         Assert::fail("Did not save a PDF that has view data `{$key}` with value `{$value}`");
     }
 
-    public function assertSaved(string|callable $path): void
+    /**
+     * @param  string|callable  $path
+     */
+    public function assertSaved($path)
     {
         if (is_string($path)) {
             foreach ($this->savedPdfs as $savedPdf) {
@@ -108,7 +114,10 @@ class FakePdfBuilder extends PdfBuilder
         Assert::fail('Did not save a PDF that matched the expectations');
     }
 
-    public function assertSee(string|array $text): void
+    /**
+     * @param  string|array  $text
+     */
+    public function assertSee($text)
     {
         Assert::assertNotEmpty($this->savedPdfs, 'No PDF was generated and saved');
 
@@ -116,12 +125,15 @@ class FakePdfBuilder extends PdfBuilder
 
         foreach ($strings as $string) {
             foreach ($this->savedPdfs as $savedPdf) {
-                Assert::assertStringContainsString((string) $string, $savedPdf['pdf']->html);
+                Assert::assertContains((string) $string, $savedPdf['pdf']->html);
             }
         }
     }
 
-    public function assertDontSee(string|array $text): void
+    /**
+     * @param  string|array  $text
+     */
+    public function assertDontSee($text)
     {
         Assert::assertNotEmpty($this->savedPdfs, 'No PDF was generated and saved');
 
@@ -129,38 +141,12 @@ class FakePdfBuilder extends PdfBuilder
 
         foreach ($strings as $string) {
             foreach ($this->savedPdfs as $savedPdf) {
-                Assert::assertStringNotContainsString((string) $string, $savedPdf['pdf']->html);
+                Assert::assertNotContains((string) $string, $savedPdf['pdf']->html);
             }
         }
     }
 
-    public function assertBrowsershot(Closure $expectations): void
-    {
-        $recordedPdfs = [
-            ...array_column($this->savedPdfs, 'pdf'),
-            ...$this->respondedWithPdf,
-        ];
-
-        Assert::assertNotEmpty($recordedPdfs, 'No PDF was generated');
-
-        foreach ($recordedPdfs as $pdf) {
-            $browsershot = Browsershot::html($pdf->html);
-
-            if ($callback = $pdf->getCustomizeBrowsershotCallback()) {
-                $callback($browsershot);
-            }
-
-            if ($expectations($browsershot) === true) {
-                $this->markAssertionPassed();
-
-                return;
-            }
-        }
-
-        Assert::fail('Did not configure Browsershot in the expected way');
-    }
-
-    public function assertRespondedWithPdf(Closure $expectations): void
+    public function assertRespondedWithPdf(Closure $expectations)
     {
         Assert::assertNotEmpty($this->respondedWithPdf, 'No PDF was generated and returned as a response');
 
@@ -177,7 +163,10 @@ class FakePdfBuilder extends PdfBuilder
         Assert::fail('Did not respond with a PDF that matched the expectations');
     }
 
-    public function saveQueued(string $path, ?string $connection = null, ?string $queue = null): FakeQueuedPdfResponse
+    /**
+     * @return FakeQueuedPdfResponse
+     */
+    public function saveQueued($path, $connection = null, $queue = null)
     {
         $this->getHtml();
 
@@ -189,7 +178,10 @@ class FakePdfBuilder extends PdfBuilder
         return new FakeQueuedPdfResponse;
     }
 
-    public function assertQueued(string|callable $path): void
+    /**
+     * @param  string|callable  $path
+     */
+    public function assertQueued($path)
     {
         if (is_string($path)) {
             foreach ($this->queuedPdfs as $queuedPdf) {
@@ -217,7 +209,10 @@ class FakePdfBuilder extends PdfBuilder
         Assert::fail('Did not queue a PDF that matched the expectations');
     }
 
-    public function assertNotQueued(string|callable|null $path = null): void
+    /**
+     * @param  string|callable|null  $path
+     */
+    public function assertNotQueued($path = null)
     {
         if ($path === null) {
             Assert::assertEmpty($this->queuedPdfs, 'A PDF was queued unexpectedly');
@@ -251,7 +246,7 @@ class FakePdfBuilder extends PdfBuilder
         $this->markAssertionPassed();
     }
 
-    protected function markAssertionPassed(): void
+    protected function markAssertionPassed()
     {
         Assert::assertTrue(true);
     }

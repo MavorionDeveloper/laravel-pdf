@@ -166,7 +166,7 @@ LARAVEL_PDF_DOMPDF_CHROOT=/path/to/chroot
 You can switch drivers on a per-PDF basis using the `driver` method:
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Facades\Pdf;
 
 // Use the Cloudflare driver for this specific PDF
 Pdf::view('invoice', $data)
@@ -183,7 +183,7 @@ Pdf::view('invoice', $data)
 When using the Browsershot driver, configuration defaults can be overridden on a per-PDF basis using the `withBrowsershot()` method:
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Facades\Pdf;
 use Spatie\Browsershot\Browsershot;
 
 // This PDF will use the configuration defaults plus the scale override

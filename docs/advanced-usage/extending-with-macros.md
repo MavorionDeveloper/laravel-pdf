@@ -10,7 +10,7 @@ The `PdfBuilder` class is macroable, which means you can add custom methods to i
 You can add macros to the `PdfBuilder` class in your service provider's `boot` method:
 
 ```php
-use Spatie\LaravelPdf\PdfBuilder;
+use Mavorion\LaravelPdf\PdfBuilder;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -30,7 +30,7 @@ class AppServiceProvider extends ServiceProvider
 Once you've added a macro, you can use it just like any other method on the `PdfBuilder` class:
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Facades\Pdf;
 
 Pdf::view('invoice')
     ->withCustomHeader('Invoice #123')

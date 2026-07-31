@@ -10,7 +10,7 @@ Rendering a PDF with a Chromium based driver is relatively expensive. When the s
 Call `cache()` on the builder. The first render is generated and stored. Every subsequent render with identical input is served from the cache.
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Facades\Pdf;
 
 Pdf::view('pdf.invoice', ['invoice' => $invoice])
     ->cache()
@@ -83,7 +83,7 @@ The caching behaviour is configured in the `cache` section of the `laravel-pdf` 
 
 ```php
 'cache' => [
-    'class' => Spatie\LaravelPdf\Caching\DefaultPdfCache::class,
+    'class' => Mavorion\LaravelPdf\Caching\DefaultPdfCache::class,
     'automatic' => env('LARAVEL_PDF_CACHE_AUTOMATIC', false),
     'store' => env('LARAVEL_PDF_CACHE_STORE'),
     'prefix' => 'laravel-pdf',
@@ -98,13 +98,13 @@ The caching behaviour is configured in the `cache` section of the `laravel-pdf` 
 
 ## Customizing the caching behaviour
 
-If you need to change how PDFs are keyed, stored, or expired, you can replace the entire caching implementation. Create a class that implements the `Spatie\LaravelPdf\Caching\PdfCache` contract.
+If you need to change how PDFs are keyed, stored, or expired, you can replace the entire caching implementation. Create a class that implements the `Mavorion\LaravelPdf\Caching\PdfCache` contract.
 
 ```php
 namespace App\Support;
 
 use Closure;
-use Spatie\LaravelPdf\Caching\PdfCache;
+use Mavorion\LaravelPdf\Caching\PdfCache;
 
 class MyPdfCache implements PdfCache
 {

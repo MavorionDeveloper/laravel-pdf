@@ -1,9 +1,9 @@
 <?php
 
-namespace Spatie\LaravelPdf\Enums;
+namespace Mavorion\LaravelPdf\Enums;
 
-enum Orientation: string
+class Orientation
 {
-    case Portrait = 'Portrait';
-    case Landscape = 'Landscape';
+    const Portrait = 'Portrait';
+    const Landscape = 'Landscape';
 }

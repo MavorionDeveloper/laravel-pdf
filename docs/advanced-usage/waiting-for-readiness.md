@@ -26,7 +26,7 @@ In your Blade view, set `window.pdfReady` to `true` once the page is ready to be
 Call `waitUntilReady()` on the builder. The PDF will be captured only after `window.pdfReady === true`.
 
 ```php
-use Spatie\LaravelPdf\Facades\Pdf;
+use Mavorion\LaravelPdf\Facades\Pdf;
 
 Pdf::view('pdf.report', ['report' => $report])
     ->waitUntilReady()

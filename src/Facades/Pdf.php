@@ -1,11 +1,11 @@
 <?php
 
-namespace Spatie\LaravelPdf\Facades;
+namespace Mavorion\LaravelPdf\Facades;
 
 use Illuminate\Support\Facades\Facade;
-use Spatie\LaravelPdf\FakePdfBuilder;
-use Spatie\LaravelPdf\PdfBuilder;
-use Spatie\LaravelPdf\PdfFactory;
+use Mavorion\LaravelPdf\FakePdfBuilder;
+use Mavorion\LaravelPdf\PdfBuilder;
+use Mavorion\LaravelPdf\PdfFactory;
 
 /**
  * @method static string decrypt(string $pathOrContents, string $password)
@@ -23,10 +23,6 @@ class Pdf extends Facade
     public static function fake(): FakePdfBuilder
     {
         $fake = new FakePdfBuilder;
-
-        if ($callback = PdfFactory::defaultBuilder()->getCustomizeBrowsershotCallback()) {
-            $fake->withBrowsershot($callback);
-        }
 
         static::swap($fake);
 

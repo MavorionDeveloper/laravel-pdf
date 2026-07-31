@@ -58,7 +58,7 @@ Pdf::view('invoice', $data)
 
 ## Update exception handling for image loading
 
-The `@inlinedImage` Blade directive now throws `Spatie\LaravelPdf\Exceptions\CouldNotLoadImage` instead of `Illuminate\View\ViewException`. If you catch image loading exceptions, update your catch blocks:
+The `@inlinedImage` Blade directive now throws `Mavorion\LaravelPdf\Exceptions\CouldNotLoadImage` instead of `Illuminate\View\ViewException`. If you catch image loading exceptions, update your catch blocks:
 
 ```php
 // Before (v1)
@@ -71,7 +71,7 @@ try {
 // After (v2)
 try {
     // render PDF with @inlinedImage
-} catch (\Spatie\LaravelPdf\Exceptions\CouldNotLoadImage $e) {
+} catch (\Mavorion\LaravelPdf\Exceptions\CouldNotLoadImage $e) {
     // handle image error
 }
 ```
@@ -86,8 +86,8 @@ $browsershot = Pdf::view('test')->getBrowsershot();
 expect(invade($browsershot)->nodeBinary)->toBe('/test/node');
 
 // After (v2)
-use Spatie\LaravelPdf\Drivers\BrowsershotDriver;
-use Spatie\LaravelPdf\PdfOptions;
+use Mavorion\LaravelPdf\Drivers\BrowsershotDriver;
+use Mavorion\LaravelPdf\PdfOptions;
 
 $driver = new BrowsershotDriver(config('laravel-pdf.browsershot'));
 $browsershot = invade($driver)->buildBrowsershot('test', null, null, new PdfOptions);
