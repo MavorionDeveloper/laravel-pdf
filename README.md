@@ -9,7 +9,9 @@
 
 This package provides a simple way to create PDFs in Laravel apps. It supports multiple drivers: [Browsershot](https://spatie.be/docs/browsershot) (Chromium), [Gotenberg](https://gotenberg.dev) (Docker-based), [Cloudflare Browser Run](https://developers.cloudflare.com/browser-run/), [WeasyPrint](https://doc.courtbouillon.org/weasyprint/stable/) (Python-based), [DOMPDF](https://github.com/dompdf/dompdf) (pure PHP), and [chrome-php/chrome](https://github.com/chrome-php/chrome) (Chromium). You can use modern CSS features like grid and flexbox with the Chromium-based drivers, use WeasyPrint for excellent CSS Paged Media support, or choose DOMPDF for a zero-dependency setup.
 
-> **`legacy-php71` branch note:** this branch is a manual backport targeting **PHP 7.1 / Laravel 5.5**, for projects that can't run the PHP 8.2+ main branch. It ships **only the Browsershot driver** (spatie/browsershot pinned to `^3.26`, the newest release whose `symfony/process` requirement still overlaps with Laravel 5.5's). Dropped compared to `main`: every other driver, PDF encryption/password-protection (`->encrypt()`), `->scale()`, `->tagged()`, AWS Lambda (`->onLambda()`), and non-`mm` units for `->margins()`/`->paperSize()` - all of those throw `CouldNotGeneratePdf` if called, since either the dependency has no PHP 7.1-compatible release or this old Browsershot version doesn't support the option. See `config/laravel-pdf.php` and `src/Exceptions/CouldNotGeneratePdf.php` for specifics. This branch is not maintained in lockstep with `main`.
+> **`legacy-php71` branch note:** this branch is a manual backport targeting **PHP 7.1 / Laravel 5.2-5.5**, for projects that can't run the PHP 8.2+ main branch. It ships **only the Browsershot driver** (spatie/browsershot pinned to `^3.26`, the newest release whose `symfony/process` requirement still overlaps with Laravel 5.5's). Dropped compared to `main`: every other driver, PDF encryption/password-protection (`->encrypt()`), `->scale()`, `->tagged()`, AWS Lambda (`->onLambda()`), and non-`mm` units for `->margins()`/`->paperSize()` - all of those throw `CouldNotGeneratePdf` if called, since either the dependency has no PHP 7.1-compatible release or this old Browsershot version doesn't support the option. See `config/laravel-pdf.php` and `src/Exceptions/CouldNotGeneratePdf.php` for specifics. This branch is not maintained in lockstep with `main`.
+>
+> `PdfBuilder` doesn't implement `Illuminate\Contracts\Support\Responsable` (that interface doesn't exist before Laravel 5.5, and this branch supports 5.2+) - so `return Pdf::view(...)->download();` from a controller won't auto-convert to a response. Call `->toResponse(request())` explicitly instead (see the example below). `->saveQueued()` needs `Illuminate\Foundation\Bus\PendingDispatch`, which doesn't exist before Laravel 5.3 either - queued generation isn't available on 5.2.
 
 Here's a quick example:
 
@@ -34,7 +36,8 @@ class DownloadInvoiceController
     {
         return Pdf::view('pdfs.invoice', ['invoice' => $invoice])
             ->format('a4')
-            ->name('your-invoice.pdf');
+            ->name('your-invoice.pdf')
+            ->toResponse(request());
     }
 }
 ```

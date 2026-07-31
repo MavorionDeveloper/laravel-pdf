@@ -9,17 +9,6 @@ class CouldNotGeneratePdf extends Exception
     /**
      * @return self
      */
-    public static function browsershotNotInstalled()
-    {
-        return new self(
-            'The spatie/browsershot package is required to use the Browsershot driver. '
-            .'Install it with: composer require spatie/browsershot'
-        );
-    }
-
-    /**
-     * @return self
-     */
     public static function driverDoesNotSupportReadiness($driverName)
     {
         return new self(
@@ -33,7 +22,7 @@ class CouldNotGeneratePdf extends Exception
     public static function onLambdaNotSupported()
     {
         return new self(
-            'onLambda() is not supported on this PHP 7.1 / Laravel 5.5 branch: '
+            'onLambda() is not supported on this PHP 7.1 branch: '
             .'wnx/sidecar-browsershot has no release compatible with PHP 7.1.'
         );
     }
@@ -44,9 +33,8 @@ class CouldNotGeneratePdf extends Exception
     public static function browsershotOptionNotSupported($option)
     {
         return new self(
-            "The [{$option}] PDF option is not supported by the Browsershot version pinned on this branch "
-            .'(spatie/browsershot ^3.26, the last release whose symfony/process constraint is still '
-            .'compatible with Laravel 5.5).'
+            "The [{$option}] PDF option is not supported by the Browsershot-style driver on this branch "
+            .'(based on spatie/browsershot 3.26.0\'s vendored browser.js - see src/Support/NodeBrowser.php).'
         );
     }
 }

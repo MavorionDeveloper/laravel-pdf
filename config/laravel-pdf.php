@@ -5,7 +5,7 @@ use Mavorion\LaravelPdf\Jobs\GeneratePdfJob;
 
 return [
     /*
-     * This branch only ships the Browsershot driver (PHP 7.1 / Laravel 5.5 target).
+     * This branch only ships the Browsershot-style driver (PHP 7.1 / Laravel 5.2-5.5 target).
      */
     'driver' => env('LARAVEL_PDF_DRIVER', 'browsershot'),
 
@@ -43,17 +43,19 @@ return [
     ],
 
     /*
-     * Browsershot driver configuration.
+     * Browsershot-style driver configuration.
      *
-     * Requires the spatie/browsershot package:
-     * composer require spatie/browsershot
-     *
-     * Note: this branch pins spatie/browsershot ^3.26 - the last release
-     * whose symfony/process constraint (^3.0|^4.0) still overlaps with the
-     * one Laravel 5.5 requires (~3.3). This is a much older Browsershot API:
-     * it does not support ->scale(), ->tagged(), AWS Lambda (->onLambda()),
-     * or margins/paperSize in units other than mm - those throw
-     * CouldNotGeneratePdf. There is also no writeOptionsToFile() option.
+     * This branch doesn't depend on the spatie/browsershot composer
+     * package - its spatie/image requirement needs league/glide ^1.2+,
+     * a hard conflict for apps still on glide 0.3.x (e.g. via
+     * spatie/laravel-medialibrary + spatie/laravel-glide). Instead, the
+     * same vendored bin/browser.js Node script (MIT licensed, from
+     * spatie/browsershot 3.26.0) is driven directly via Symfony Process -
+     * see src/Support/NodeBrowser.php. Same API surface, same options,
+     * just without the composer dependency. It does not support
+     * ->scale(), ->tagged(), AWS Lambda (->onLambda()), or
+     * margins/paperSize in units other than mm - those throw
+     * CouldNotGeneratePdf.
      */
     'browsershot' => [
         /*

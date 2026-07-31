@@ -3,7 +3,6 @@
 namespace Mavorion\LaravelPdf;
 
 use Closure;
-use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Foundation\Bus\PendingDispatch;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
@@ -17,7 +16,7 @@ use Mavorion\LaravelPdf\Exceptions\CouldNotGeneratePdf;
 use Mavorion\LaravelPdf\Jobs\GeneratePdfJob;
 use Spatie\TemporaryDirectory\TemporaryDirectory;
 
-class PdfBuilder implements Responsable
+class PdfBuilder
 {
     use Macroable;
 

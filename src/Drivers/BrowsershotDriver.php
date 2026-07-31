@@ -2,10 +2,10 @@
 
 namespace Mavorion\LaravelPdf\Drivers;
 
-use Spatie\Browsershot\Browsershot;
 use Mavorion\LaravelPdf\Enums\Orientation;
 use Mavorion\LaravelPdf\Exceptions\CouldNotGeneratePdf;
 use Mavorion\LaravelPdf\PdfOptions;
+use Mavorion\LaravelPdf\Support\NodeBrowser;
 
 class BrowsershotDriver implements PdfDriver, SupportsReadiness
 {
@@ -17,10 +17,6 @@ class BrowsershotDriver implements PdfDriver, SupportsReadiness
 
     public function __construct(array $config = [])
     {
-        if (! class_exists(Browsershot::class)) {
-            throw CouldNotGeneratePdf::browsershotNotInstalled();
-        }
-
         $this->config = $config;
     }
 
@@ -48,11 +44,11 @@ class BrowsershotDriver implements PdfDriver, SupportsReadiness
     {
         $browsershot = $this->buildBrowsershot($html, $headerHtml, $footerHtml, $options);
 
-        $browsershot->save($path);
+        $browsershot->savePdf($path);
     }
 
     /**
-     * @return Browsershot
+     * @return NodeBrowser
      */
     protected function buildBrowsershot($html, $headerHtml, $footerHtml, PdfOptions $options)
     {
@@ -62,7 +58,7 @@ class BrowsershotDriver implements PdfDriver, SupportsReadiness
             throw CouldNotGeneratePdf::onLambdaNotSupported();
         }
 
-        $browsershot = Browsershot::html($html);
+        $browsershot = NodeBrowser::html($html);
 
         $browsershot->showBackground();
 
@@ -143,7 +139,7 @@ class BrowsershotDriver implements PdfDriver, SupportsReadiness
         throw CouldNotGeneratePdf::browsershotOptionNotSupported($option);
     }
 
-    protected function applyConfigurationDefaults(Browsershot $browsershot)
+    protected function applyConfigurationDefaults(NodeBrowser $browsershot)
     {
         $nodeBinary = isset($this->config['node_binary']) ? $this->config['node_binary'] : null;
         if ($nodeBinary) {

@@ -2,7 +2,6 @@
 
 namespace Mavorion\LaravelPdf\Tests\Unit;
 
-use Spatie\Browsershot\Browsershot;
 use Mavorion\LaravelPdf\Drivers\BrowsershotDriver;
 use Mavorion\LaravelPdf\Drivers\SupportsReadiness;
 use Mavorion\LaravelPdf\Exceptions\CouldNotGeneratePdf;

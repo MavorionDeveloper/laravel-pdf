@@ -103,7 +103,7 @@ class PdfBuilderTest extends TestCase
     public function test_it_can_determine_properties_of_a_pdf_returned_in_a_response()
     {
         Route::get('pdf', function () {
-            return pdf('test')->inline();
+            return pdf('test')->inline()->toResponse(request());
         });
 
         $this->get('pdf')->assertSuccessful();
@@ -116,7 +116,7 @@ class PdfBuilderTest extends TestCase
     public function test_it_can_determine_that_a_pdf_contains_text_in_a_response()
     {
         Route::get('pdf', function () {
-            return pdf('test')->inline();
+            return pdf('test')->inline()->toResponse(request());
         });
 
         $this->get('pdf')->assertSuccessful();
